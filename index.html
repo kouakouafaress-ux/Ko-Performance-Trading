@@ -1049,7 +1049,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011236</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011256</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2420,7 +2420,7 @@ const Sync=(()=>{
     const email=document.getElementById('syncEmail').value.trim(),pw=document.getElementById('syncPw').value;
     if(!email||pw.length<6){alert('Bitte E-Mail und Passwort (mind. 6 Zeichen) eingeben.');return;}
     status(register?'Registriere…':'Melde an…');
-    const r=register?await sb.auth.signUp({email,password:pw}):await sb.auth.signInWithPassword({email,password:pw});
+    const r=register?await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:'https://kouakouafaress-ux.github.io/Ko-Performance-Trading/'}}):await sb.auth.signInWithPassword({email,password:pw});
     if(r.error){status(r.error.message,false);return;}
     document.getElementById('syncPw').value='';
     if(register&&!r.data.session)status('Fast fertig: Bestätige die E-Mail, dann hier anmelden.',true);
@@ -2826,7 +2826,7 @@ renderNewsBanner=renderBell;
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612011236';
+const APP_BUILD='202612011256';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
