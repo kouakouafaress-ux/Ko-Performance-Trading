@@ -1049,7 +1049,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011129</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011236</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2329,8 +2329,8 @@ document.addEventListener('click',e=>{
 /* ===== GERÄTE-SYNC (Handy ⇄ Rechner ⇄ iPad) über Supabase =====
    Trades + Einstellungen + Screenshots werden mit deinem Konto synchronisiert.
    Offline wird lokal weitergearbeitet, beim nächsten Online-Sein abgeglichen. */
-const SB_URL='';   // ← Supabase Project URL eintragen
-const SB_KEY='';   // ← Supabase anon/publishable key eintragen
+const SB_URL='https://aaiequtjzkiwgphuzldf.supabase.co';
+const SB_KEY='sb_publishable_oXs2rLWW713CLOtpEkIZdQ_9qIAW6m4';
 const Sync=(()=>{
   const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
   let sb=null,user=null,busy=false,timer=null,lastIds=new Set(trades.map(t=>String(t.id)));
@@ -2826,7 +2826,7 @@ renderNewsBanner=renderBell;
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612011129';
+const APP_BUILD='202612011236';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
