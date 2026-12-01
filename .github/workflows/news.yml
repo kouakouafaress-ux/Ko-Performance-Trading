@@ -1,7 +1,7 @@
 name: Forex Factory News holen
 on:
   schedule:
-    - cron: '5 */2 * * *'   # alle 2 Stunden
+    - cron: "7 */2 * * *"   # alle 2 Stunden
   workflow_dispatch:
 concurrency: news-commit
 permissions:

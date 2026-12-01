@@ -1,7 +1,7 @@
 name: Weltnews + Trump holen
 on:
   schedule:
-    - cron: '*/15 * * * *'   # alle 15 Minuten (GitHub startet oft etwas verspätet)
+    - cron: "3,18,33,48 * * * *"   # alle 15 Minuten (GitHub startet oft etwas verspätet)
   workflow_dispatch:
 permissions:
   contents: write
