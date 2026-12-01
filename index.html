@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <script src="supabase.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading-Cockpit Ko-Performance Masterplan</title>
@@ -1026,6 +1028,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011123</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2750,6 +2753,23 @@ function setNewsView(v){
   loadWorld(false);setInterval(()=>loadWorld(false),5*60*1000);
 })();
 
+
+/* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
+const APP_BUILD='202612011123';
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
+  try{
+    const u=location.origin+location.pathname+'?check='+Date.now();
+    const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;
+    const t=await r.text(),m=t.match(/const APP_BUILD='([^']+)'/);
+    if(m&&m[1]!==APP_BUILD){
+      const k='tc_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
+      location.replace(location.origin+location.pathname+'?v='+m[1]);
+    }
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
 </script>
 </body>
 </html>
