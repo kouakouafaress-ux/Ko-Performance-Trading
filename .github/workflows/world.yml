@@ -1,0 +1,25 @@
+name: Weltnews + Trump holen
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # alle 15 Minuten (GitHub startet oft etwas verspätet)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: news-commit
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch-world.js
+      - name: Speichern
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add world.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Weltnews aktualisiert"
+          git pull --rebase -q && git push

@@ -285,6 +285,15 @@
   .imp-high .ni{background:#f85149}.imp-medium .ni{background:#f0883e}.imp-low .ni{background:#e3b341}.imp-holiday .ni{background:#8b949e}
   .news-row.strong{background:rgba(248,81,73,.14);border:1px solid rgba(248,81,73,.55)}.news-row.strong .nn{color:#ff7b72;font-weight:800}
   .news-row.past{opacity:.5}
+  .wn{display:block;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .wn.high{border-left-color:var(--red);background:rgba(248,81,73,.08)}.wn.medium{border-left-color:#f0883e}
+  .wn.trump{border-left-color:#4a7dff;background:rgba(74,125,255,.09)}.wn.trump.high{border-left-color:var(--red)}
+  .wn-h{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:3px}.wn-src{font-weight:800;color:var(--gold)}
+  .wn.trump .wn-src{color:#7fa2ff}
+  .wn-title{font-weight:700;font-size:14px;line-height:1.35}.wn.high .wn-title{color:#ff8b84}
+  .wn-text{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .nview.on{background:var(--gold)!important;color:#111!important;font-weight:700}
+  .nb-w{margin-top:3px}.nb-w .nb-i{display:block;white-space:normal;margin-top:2px}
 </style>
 </head>
 <body>
@@ -989,7 +998,9 @@
   <details class="acc"><summary>Phase 3 · Klein live (Tag 61–90)<span class="chev">▶</span></summary><div class="body"><ul><li>Nur bei profitabler Demo (50+ Trades): 0,01 Lot, echtes Geld.</li><li>Ziel = saubere Ausführung, nicht Profit.</li><li>Danach erst über ICT/CRT oder System B nachdenken.</li></ul></div></details>
 </section>
 <section id="news">
-  <h2>📰 Wirtschafts-News</h2>
+  <h2>📰 News</h2>
+  <div class="seg" style="margin-bottom:12px"><button type="button" class="nview" data-v="cal">📅 Wirtschaftskalender</button><button type="button" class="nview" data-v="world">🌍 Weltnews &amp; Trump</button></div>
+  <div id="newsCalWrap">
   <p class="lead">Alle Termine der Woche von Forex Factory, automatisch aktualisiert. <b class="loss">⚠️ Rot</b> = sehr starke News (CPI, PPI, NFP, Zinsentscheid …) — 30 Min vorher und nachher nicht traden.</p>
   <div class="panel">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -1001,6 +1012,16 @@
   </div>
   <div class="panel" id="newsList"></div>
   <p class="small">Zeiten in deiner Ortszeit. Daten: Forex Factory Kalender (faireconomy.media). Kein Finanzrat.</p>
+  </div>
+  <div id="newsWorldWrap" style="display:none">
+    <p class="lead" style="margin-top:0">Marktrelevante Weltnachrichten und Trump-Posts (Truth Social), automatisch gefiltert. <b class="loss">⚠️ Rot</b> = kann Gold, USD &amp; Indizes stark bewegen.</p>
+    <div class="panel">
+      <div class="chips" id="worldFilters"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" id="worldReload">⟳ Aktualisieren</button><span class="small" id="worldStatus">Lade…</span></div>
+    </div>
+    <div id="worldList"></div>
+    <p class="small">Quellen: Truth Social (über trumpstruth.org), FXStreet, CNBC, BBC Business, Al Jazeera · Abruf ca. alle 15 Min, daher keine Echtzeit · Einordnung per Stichwort-Filter, kann Fehler enthalten · Kein Finanzrat.</p>
+  </div>
 </section>
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
@@ -2675,6 +2696,58 @@ function renderNewsBanner(){
   loadNews(false);setInterval(()=>{renderNewsBanner();},60000);setInterval(()=>loadNews(false),30*60*1000);
   // nach Sync/Import neu zeichnen
   const _sa=saveAll;saveAll=function(){_sa.apply(this,arguments);renderSetupChips();};
+})();
+
+
+/* ===== WELTNEWS + TRUMP (world.json via GitHub Actions, alle 15 Min) ===== */
+const WORLD_URL='https://raw.githubusercontent.com/kouakouafaress-ux/Ko-Performance-Trading/main/world.json';
+let worldData={updated:0,items:[]},worldFilter='imp';
+const WF=[['imp','🔴 Wichtig'],['all','Alle'],['trump','🇺🇸 Trump'],['fed','🏦 Fed/Zinsen'],['trade','📦 Zölle/Handel'],['gold','🥇 Gold/Öl'],['geo','🌍 Geopolitik'],['fx','💱 Devisen']];
+async function loadWorld(force){
+  const st=document.getElementById('worldStatus');
+  try{
+    const c=JSON.parse(localStorage.getItem('tc_world')||'null');
+    if(c&&!force&&Date.now()-c.t<5*60*1000)worldData=c.d;
+    else{const r=await fetch(WORLD_URL+'?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);worldData=await r.json();try{localStorage.setItem('tc_world',JSON.stringify({t:Date.now(),d:worldData}));}catch(e){}}
+    if(st)st.textContent='Stand der Quellen: '+new Date(worldData.updated).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' · '+worldData.items.length+' Meldungen (72 Std.)';
+  }catch(e){const c=JSON.parse(localStorage.getItem('tc_world')||'null');if(c)worldData=c.d;if(st)st.textContent='⚠️ Weltnews konnten nicht geladen werden'+(c?' — zeige letzte gespeicherte.':'.');}
+  renderWorld();renderNewsBanner();
+}
+function renderWorld(){
+  const host=document.getElementById('worldList'),fh=document.getElementById('worldFilters');if(!host)return;
+  fh.innerHTML=WF.map(([k,l])=>`<button type="button" class="chip${worldFilter===k?' on':''}" data-k="${k}">${l}</button>`).join('');
+  fh.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{worldFilter=b.dataset.k;renderWorld();});
+  const list=worldData.items.filter(n=>worldFilter==='all'?true:worldFilter==='imp'?n.imp==='high':worldFilter==='trump'?n.k==='trump':n.tags.includes(worldFilter));
+  if(!list.length){host.innerHTML='<p class="small">Keine Meldungen für diesen Filter.</p>';return;}
+  const now=Date.now(),ago=ts=>{const m=Math.round((now-ts)/60000);return m<60?`vor ${Math.max(1,m)} Min`:m<1440?`vor ${Math.round(m/60)} Std`:new Date(ts).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});};
+  const TL={fed:'Fed/Zinsen',trade:'Zölle',geo:'Geopolitik',gold:'Gold/Öl',fx:'Devisen',macro:'Märkte'};
+  host.innerHTML=list.map(n=>`<a class="wn ${n.imp}${n.k==='trump'?' trump':''}" href="${esc(n.link)}" target="_blank" rel="noopener">
+    <div class="wn-h"><span class="wn-src">${n.k==='trump'?'🇺🇸 ':''}${esc(n.src)}</span><span class="wn-t">${new Date(n.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${ago(n.ts)}</span></div>
+    <div class="wn-title">${n.imp==='high'?'⚠️ ':''}${esc(n.title)}</div>
+    ${n.text?`<div class="wn-text">${esc(n.text.slice(0,220))}${n.text.length>220?'…':''}</div>`:''}
+    <div>${n.tags.map(t=>`<span class="tag">${TL[t]||t}</span>`).join('')}</div></a>`).join('');
+}
+function setNewsView(v){
+  try{localStorage.setItem('tc_newsview',v);}catch(e){}
+  document.querySelectorAll('.nview').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.getElementById('newsCalWrap').style.display=v==='cal'?'':'none';
+  document.getElementById('newsWorldWrap').style.display=v==='world'?'':'none';
+  if(v==='world')loadWorld(false);
+}
+// Warnbalken: zusätzlich wichtige Weltnews der letzten 60 Min
+{const _nb=renderNewsBanner;renderNewsBanner=function(){
+  _nb();const b=document.getElementById('newsBanner');if(!b)return;
+  const hot=(worldData.items||[]).filter(n=>n.imp==='high'&&Date.now()-n.ts<60*60*1000).slice(0,3);
+  if(!hot.length)return;
+  const html=`<div class="nb-w"><b>🌍 BREAKING:</b> `+hot.map(n=>`<span class="nb-i">${n.k==='trump'?'🇺🇸 Trump: ':esc(n.src)+': '}${esc(n.title.slice(0,110))}</span>`).join(' · ')+`</div>`;
+  if(b.style.display==='none'){b.innerHTML=html+'<div class="nb-s">Tippen für alle Weltnews</div>';b.style.display='';b.onclick=()=>{document.querySelector('nav button[data-t="news"]').click();setNewsView('world');};}
+  else b.insertAdjacentHTML('beforeend',html);
+};}
+(function initWorld(){
+  document.querySelectorAll('.nview').forEach(b=>b.onclick=()=>setNewsView(b.dataset.v));
+  const r=document.getElementById('worldReload');if(r)r.onclick=()=>loadWorld(true);
+  let v='cal';try{v=localStorage.getItem('tc_newsview')||'cal';}catch(e){}setNewsView(v);
+  loadWorld(false);setInterval(()=>loadWorld(false),5*60*1000);
 })();
 
 </script>
