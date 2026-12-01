@@ -296,6 +296,27 @@
   .wn-text{font-size:12.5px;color:var(--muted);margin-top:3px}
   .nview.on{background:var(--gold)!important;color:#111!important;font-weight:700}
   .nb-w{margin-top:3px}.nb-w .nb-i{display:block;white-space:normal;margin-top:2px}
+  /* Glocke + Countdown */
+  .hdr-actions{display:flex;gap:8px;align-items:center;align-self:flex-start;position:relative;flex-wrap:wrap;justify-content:flex-end}
+  .hdr-actions .hdr-gear{display:flex;align-items:center;justify-content:center;position:relative}
+  .bell .bell-n{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #0d1117}
+  .bell.pulse{border-color:var(--red);animation:bellPulse 1.6s ease-in-out infinite}
+  @keyframes bellPulse{0%,100%{box-shadow:0 0 0 0 rgba(248,81,73,.55)}50%{box-shadow:0 0 0 8px rgba(248,81,73,0)}}
+  .news-cd{display:flex;flex-direction:column;align-items:flex-end;background:var(--panel2);border:1px solid #f0883e;border-radius:10px;padding:4px 10px;cursor:pointer;max-width:200px;line-height:1.2}
+  .news-cd .cd-t{font-size:18px;font-weight:800;color:#f0b429;font-variant-numeric:tabular-nums}
+  .news-cd .cd-l{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+  .news-cd.hot{border-color:var(--red);background:rgba(248,81,73,.12)}.news-cd.hot .cd-t{color:#ff7b72}
+  .bell-pop{display:none;position:absolute;top:48px;right:0;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.6);z-index:50;padding:10px;text-align:left}
+  .bell-pop.open{display:block}
+  .bp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .bp-sec{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 4px}
+  .bp-i{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;width:100%;background:var(--panel2);border:1px solid var(--line);border-left:3px solid #f0883e;border-radius:8px;padding:8px;margin-bottom:5px;color:var(--txt);text-align:left;cursor:pointer;font-family:inherit;font-size:12.5px}
+  .bp-i.world{border-left-color:var(--blue)}.bp-i.hot{border-left-color:var(--red);background:rgba(248,81,73,.1)}
+  .bp-i small{display:block;color:var(--muted);font-size:10.5px}
+  .bp-time{color:var(--muted);font-variant-numeric:tabular-nums}.bp-r{font-size:11px;font-weight:700;color:#f0b429;white-space:nowrap}
+  .bp-i.hot .bp-r{color:#ff7b72}
+  .bp-e{font-size:12px;color:var(--muted);padding:4px 2px}.bp-f{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
+  @media(max-width:520px){.news-cd .cd-t{font-size:16px}.news-cd .cd-l{max-width:120px}}
 </style>
 </head>
 <body>
@@ -1028,7 +1049,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011123</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011129</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2754,8 +2775,58 @@ function setNewsView(v){
 })();
 
 
+/* ===== NEWS-GLOCKE 🔔 + 60-Min-Countdown (ersetzt den roten Balken) ===== */
+function bellItems(){
+  const now=Date.now(),todayK=dayKey(new Date()),out=[];
+  (newsData||[]).forEach(e=>{const t=new Date(e.date).getTime();
+    if(isStrong(e)&&dayKey(new Date(e.date))===todayK&&t>now-30*60000)out.push({kind:'cal',t,title:e.country+' '+e.title,sub:e.forecast?'Prog. '+e.forecast+(e.previous?' · Vorher '+e.previous:''):''});});
+  ((worldData&&worldData.items)||[]).forEach(n=>{if(n.imp==='high'&&now-n.ts<3*3600e3)out.push({kind:'world',t:n.ts,title:(n.k==='trump'?'🇺🇸 Trump: ':n.src+': ')+n.title,link:n.link});});
+  return out.sort((a,b)=>a.kind===b.kind?(a.kind==='cal'?a.t-b.t:b.t-a.t):(a.kind==='cal'?-1:1));
+}
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+function renderBell(){
+  const bell=document.getElementById('newsBell'),cd=document.getElementById('newsCountdown');if(!bell)return;
+  const items=bellItems(),now=Date.now();
+  const n=items.filter(i=>i.kind==='world'||i.t>now).length;
+  bell.querySelector('.bell-n').textContent=n;bell.querySelector('.bell-n').style.display=n?'':'none';
+  const next=items.filter(i=>i.kind==='cal'&&i.t>now-2*60000).sort((a,b)=>a.t-b.t)[0];
+  const diff=next?next.t-now:Infinity;
+  bell.classList.toggle('pulse',diff<=30*60000&&diff>-2*60000);
+  if(next&&diff<=60*60000){
+    cd.style.display='';cd.classList.toggle('hot',diff<=30*60000);
+    cd.innerHTML=diff>0?`<span class="cd-t">${mmss(diff)}</span><span class="cd-l">${esc(next.title)}</span>`:`<span class="cd-t">JETZT</span><span class="cd-l">${esc(next.title)}</span>`;
+  }else cd.style.display='none';
+  const pop=document.getElementById('bellPop');if(pop&&pop.classList.contains('open'))drawBellPop();
+}
+function drawBellPop(){
+  const pop=document.getElementById('bellPop'),items=bellItems(),now=Date.now();
+  const cal=items.filter(i=>i.kind==='cal'),w=items.filter(i=>i.kind==='world');
+  const row=i=>{const d=i.t-now,time=new Date(i.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    const right=i.kind==='cal'?(d>0?(d<3600e3?'in '+mmss(d):'in '+Math.round(d/3600e3*10)/10+' Std'):'läuft'):'vor '+Math.max(1,Math.round(-d/60000))+' Min';
+    return `<button type="button" class="bp-i ${i.kind}${i.kind==='cal'&&d>0&&d<=30*60000?' hot':''}" data-k="${i.kind}"><span class="bp-time">${time}</span><span class="bp-t">${esc(i.title)}${i.sub?`<small>${esc(i.sub)}</small>`:''}</span><span class="bp-r">${right}</span></button>`;};
+  pop.innerHTML=`<div class="bp-h"><b>🔔 Wichtige News</b><button type="button" class="ib bp-x">✕</button></div>
+    <div class="bp-sec">📅 Starke Termine heute</div>${cal.length?cal.map(row).join(''):'<div class="bp-e">Keine starken Termine heute 👍</div>'}
+    <div class="bp-sec">🌍 Wichtige Weltnews (3 Std.)</div>${w.length?w.slice(0,6).map(row).join(''):'<div class="bp-e">Nichts Auffälliges</div>'}
+    <div class="bp-f">Kein Trade 30 Min vor und nach starken News</div>`;
+  pop.querySelector('.bp-x').onclick=e=>{e.stopPropagation();pop.classList.remove('open');};
+  pop.querySelectorAll('.bp-i').forEach(b=>b.onclick=()=>{pop.classList.remove('open');document.querySelector('nav button[data-t="news"]').click();setNewsView(b.dataset.k==='world'?'world':'cal');});
+}
+renderNewsBanner=renderBell;
+(function initBell(){
+  const gear=document.getElementById('hdrGear');if(!gear)return;
+  const wrap=document.createElement('div');wrap.className='hdr-actions';
+  wrap.innerHTML=`<div id="newsCountdown" class="news-cd" style="display:none"></div><button type="button" id="newsBell" class="hdr-gear bell" title="Wichtige News"><span>🔔</span><span class="bell-n" style="display:none">0</span></button><div id="bellPop" class="bell-pop"></div>`;
+  gear.parentNode.insertBefore(wrap,gear);wrap.insertBefore(gear,wrap.querySelector('#bellPop'));
+  document.getElementById('newsBell').onclick=e=>{e.stopPropagation();const p=document.getElementById('bellPop');p.classList.toggle('open');if(p.classList.contains('open'))drawBellPop();};
+  document.getElementById('newsCountdown').onclick=()=>document.getElementById('newsBell').click();
+  document.addEventListener('click',e=>{const p=document.getElementById('bellPop');if(p&&!e.target.closest('#bellPop,#newsBell'))p.classList.remove('open');});
+  const b=document.getElementById('newsBanner');if(b)b.remove();
+  renderBell();setInterval(renderBell,1000);
+})();
+
+
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612011123';
+const APP_BUILD='202612011129';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
