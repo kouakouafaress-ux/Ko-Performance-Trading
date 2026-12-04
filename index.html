@@ -316,7 +316,10 @@
   .bp-time{color:var(--muted);font-variant-numeric:tabular-nums}.bp-r{font-size:11px;font-weight:700;color:#f0b429;white-space:nowrap}
   .bp-i.hot .bp-r{color:#ff7b72}
   .bp-e{font-size:12px;color:var(--muted);padding:4px 2px}.bp-f{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
-  @media(max-width:520px){.news-cd .cd-t{font-size:16px}.news-cd .cd-l{max-width:120px}}
+  .bn{font-weight:900;color:#fff;letter-spacing:.3px}.news-cd .cd-t .bn{color:#fff;margin-right:4px}
+  .bp-det{margin:-3px 0 6px 52px;border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:12px}.bp-det div{margin:4px 0}.bp-det small{display:block;color:var(--muted);font-size:10.5px}
+  .bp-all{color:var(--gold)}
+  @media(max-width:520px){.news-cd .cd-t{font-size:15px}.news-cd .cd-l{max-width:120px}}
 </style>
 </head>
 <body>
@@ -1049,7 +1052,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612011256</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612040849</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2775,41 +2778,59 @@ function setNewsView(v){
 })();
 
 
-/* ===== NEWS-GLOCKE 🔔 + 60-Min-Countdown (ersetzt den roten Balken) ===== */
-function bellItems(){
-  const now=Date.now(),todayK=dayKey(new Date()),out=[];
+/* ===== NEWS-GLOCKE 🔔 + 60-Min-Countdown (Termine gleicher Uhrzeit = ein Block) ===== */
+// Großereignisse bekommen einen FETTEN Kurznamen
+const BIG=[[/Non-Farm|NFP/i,'NFP'],[/\bCPI\b/i,'CPI'],[/\bPPI\b/i,'PPI'],[/FOMC|Federal Funds/i,'FOMC'],[/Main Refinancing|ECB.*Rate|Monetary Policy Statement/i,'EZB'],
+  [/Official Bank Rate/i,'BoE'],[/BOJ Policy|Bank of Japan/i,'BoJ'],[/PCE/i,'PCE'],[/GDP/i,'BIP'],[/Retail Sales/i,'Retail Sales'],[/ISM .*PMI/i,'ISM'],
+  [/Powell|Fed Chair/i,'Powell'],[/Employment Change|Unemployment Rate|Average Hourly/i,'Arbeitsmarkt']];
+const FLAG={USD:'🇺🇸',EUR:'🇪🇺',GBP:'🇬🇧',JPY:'🇯🇵',CAD:'🇨🇦',AUD:'🇦🇺',NZD:'🇳🇿',CHF:'🇨🇭',CNY:'🇨🇳'};
+const bigName=t=>{for(const [r,n] of BIG)if(r.test(t))return n;return null;};
+function bellGroups(){
+  const now=Date.now(),todayK=dayKey(new Date()),g=new Map();
   (newsData||[]).forEach(e=>{const t=new Date(e.date).getTime();
-    if(isStrong(e)&&dayKey(new Date(e.date))===todayK&&t>now-30*60000)out.push({kind:'cal',t,title:e.country+' '+e.title,sub:e.forecast?'Prog. '+e.forecast+(e.previous?' · Vorher '+e.previous:''):''});});
-  ((worldData&&worldData.items)||[]).forEach(n=>{if(n.imp==='high'&&now-n.ts<3*3600e3)out.push({kind:'world',t:n.ts,title:(n.k==='trump'?'🇺🇸 Trump: ':n.src+': ')+n.title,link:n.link});});
-  return out.sort((a,b)=>a.kind===b.kind?(a.kind==='cal'?a.t-b.t:b.t-a.t):(a.kind==='cal'?-1:1));
+    if(!isStrong(e)||dayKey(new Date(e.date))!==todayK||t<=now-30*60000)return;
+    if(!g.has(t))g.set(t,{kind:'cal',t,items:[]});g.get(t).items.push(e);});
+  return [...g.values()].sort((a,b)=>a.t-b.t).map(x=>{
+    // pro Währung den wichtigsten Namen (NFP schlägt Arbeitsmarkt)
+    const by={};x.items.forEach(e=>{const n=bigName(e.title)||e.title;const c=e.country;
+      if(!by[c]||BIG.findIndex(b=>b[1]===n)>-1&&(BIG.findIndex(b=>b[1]===by[c])<0||BIG.findIndex(b=>b[1]===n)<BIG.findIndex(b=>b[1]===by[c])))by[c]=n;});
+    const cur=Object.keys(by).sort((a,b)=>(a==='USD'?-1:b==='USD'?1:0));
+    x.html=cur.map(c=>`${FLAG[c]||c} <b class="bn">${esc(by[c])}</b>`).join(' + ');
+    x.text=cur.map(c=>by[c]).join(' + ');return x;});
 }
+function bellWorld(){const now=Date.now();return((worldData&&worldData.items)||[]).filter(n=>n.imp==='high'&&now-n.ts<3*3600e3).map(n=>({kind:'world',t:n.ts,title:(n.k==='trump'?'🇺🇸 Trump: ':n.src+': ')+n.title,link:n.link}));}
 const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const inTxt=ms=>{if(ms<=0)return 'läuft';if(ms<3600e3)return 'in '+mmss(ms);const m=Math.round(ms/60000),h=Math.floor(m/60),r=m%60;return 'in '+h+' Std'+(r?' '+r+' Min':'');};
+let bellOpenT=null;
 function renderBell(){
   const bell=document.getElementById('newsBell'),cd=document.getElementById('newsCountdown');if(!bell)return;
-  const items=bellItems(),now=Date.now();
-  const n=items.filter(i=>i.kind==='world'||i.t>now).length;
+  const now=Date.now(),cal=bellGroups(),w=bellWorld();
+  const n=cal.filter(g=>g.t>now).length+w.length;
   bell.querySelector('.bell-n').textContent=n;bell.querySelector('.bell-n').style.display=n?'':'none';
-  const next=items.filter(i=>i.kind==='cal'&&i.t>now-2*60000).sort((a,b)=>a.t-b.t)[0];
-  const diff=next?next.t-now:Infinity;
+  const next=cal.filter(g=>g.t>now-2*60000)[0],diff=next?next.t-now:Infinity;
   bell.classList.toggle('pulse',diff<=30*60000&&diff>-2*60000);
   if(next&&diff<=60*60000){
     cd.style.display='';cd.classList.toggle('hot',diff<=30*60000);
-    cd.innerHTML=diff>0?`<span class="cd-t">${mmss(diff)}</span><span class="cd-l">${esc(next.title)}</span>`:`<span class="cd-t">JETZT</span><span class="cd-l">${esc(next.title)}</span>`;
+    cd.innerHTML=`<span class="cd-t"><b class="bn">${esc(next.text)}</b> ${diff>0?mmss(diff):'JETZT'}</span>`;
   }else cd.style.display='none';
   const pop=document.getElementById('bellPop');if(pop&&pop.classList.contains('open'))drawBellPop();
 }
 function drawBellPop(){
-  const pop=document.getElementById('bellPop'),items=bellItems(),now=Date.now();
-  const cal=items.filter(i=>i.kind==='cal'),w=items.filter(i=>i.kind==='world');
-  const row=i=>{const d=i.t-now,time=new Date(i.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-    const right=i.kind==='cal'?(d>0?(d<3600e3?'in '+mmss(d):'in '+Math.round(d/3600e3*10)/10+' Std'):'läuft'):'vor '+Math.max(1,Math.round(-d/60000))+' Min';
-    return `<button type="button" class="bp-i ${i.kind}${i.kind==='cal'&&d>0&&d<=30*60000?' hot':''}" data-k="${i.kind}"><span class="bp-time">${time}</span><span class="bp-t">${esc(i.title)}${i.sub?`<small>${esc(i.sub)}</small>`:''}</span><span class="bp-r">${right}</span></button>`;};
+  const pop=document.getElementById('bellPop'),now=Date.now(),cal=bellGroups(),w=bellWorld();
+  const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  const grp=g=>{const d=g.t-now,open=bellOpenT===g.t;
+    return `<button type="button" class="bp-i cal${d>0&&d<=30*60000?' hot':''}" data-t="${g.t}"><span class="bp-time">${hm(g.t)}</span><span class="bp-t">${g.html}<small>${g.items.length} Daten · ${open?'▲ zuklappen':'▼ Details'}</small></span><span class="bp-r">${inTxt(d)}</span></button>`+
+      (open?`<div class="bp-det">${g.items.map(e=>`<div>${FLAG[e.country]||e.country} ${esc(e.title)}<small>${e.forecast?'Prog. '+esc(e.forecast):''}${e.previous?' · Vorher '+esc(e.previous):''}</small></div>`).join('')}</div>`:'');};
+  const wr=i=>`<button type="button" class="bp-i world" data-k="world"><span class="bp-time">${hm(i.t)}</span><span class="bp-t">${esc(i.title)}</span><span class="bp-r">vor ${Math.max(1,Math.round((now-i.t)/60000))} Min</span></button>`;
   pop.innerHTML=`<div class="bp-h"><b>🔔 Wichtige News</b><button type="button" class="ib bp-x">✕</button></div>
-    <div class="bp-sec">📅 Starke Termine heute</div>${cal.length?cal.map(row).join(''):'<div class="bp-e">Keine starken Termine heute 👍</div>'}
-    <div class="bp-sec">🌍 Wichtige Weltnews (3 Std.)</div>${w.length?w.slice(0,6).map(row).join(''):'<div class="bp-e">Nichts Auffälliges</div>'}
-    <div class="bp-f">Kein Trade 30 Min vor und nach starken News</div>`;
+    <div class="bp-sec">📅 Starke Termine heute</div>${cal.length?cal.map(grp).join(''):'<div class="bp-e">Keine starken Termine heute 👍</div>'}
+    <div class="bp-sec">🌍 Wichtige Weltnews (3 Std.)</div>${w.length?w.slice(0,6).map(wr).join(''):'<div class="bp-e">Nichts Auffälliges</div>'}
+    <div class="bp-f">Kein Trade 30 Min vor und nach starken News · <a href="#" class="bp-all">Alle News ›</a></div>`;
   pop.querySelector('.bp-x').onclick=e=>{e.stopPropagation();pop.classList.remove('open');};
-  pop.querySelectorAll('.bp-i').forEach(b=>b.onclick=()=>{pop.classList.remove('open');document.querySelector('nav button[data-t="news"]').click();setNewsView(b.dataset.k==='world'?'world':'cal');});
+  const go=v=>{pop.classList.remove('open');document.querySelector('nav button[data-t="news"]').click();setNewsView(v);};
+  pop.querySelector('.bp-all').onclick=e=>{e.preventDefault();go('cal');};
+  pop.querySelectorAll('.bp-i.cal').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=+b.dataset.t;bellOpenT=bellOpenT===t?null:t;drawBellPop();});
+  pop.querySelectorAll('.bp-i.world').forEach(b=>b.onclick=()=>go('world'));
 }
 renderNewsBanner=renderBell;
 (function initBell(){
@@ -2818,7 +2839,7 @@ renderNewsBanner=renderBell;
   wrap.innerHTML=`<div id="newsCountdown" class="news-cd" style="display:none"></div><button type="button" id="newsBell" class="hdr-gear bell" title="Wichtige News"><span>🔔</span><span class="bell-n" style="display:none">0</span></button><div id="bellPop" class="bell-pop"></div>`;
   gear.parentNode.insertBefore(wrap,gear);wrap.insertBefore(gear,wrap.querySelector('#bellPop'));
   document.getElementById('newsBell').onclick=e=>{e.stopPropagation();const p=document.getElementById('bellPop');p.classList.toggle('open');if(p.classList.contains('open'))drawBellPop();};
-  document.getElementById('newsCountdown').onclick=()=>document.getElementById('newsBell').click();
+  document.getElementById('newsCountdown').onclick=e=>{e.stopPropagation();document.getElementById('newsBell').click();};
   document.addEventListener('click',e=>{const p=document.getElementById('bellPop');if(p&&!e.target.closest('#bellPop,#newsBell'))p.classList.remove('open');});
   const b=document.getElementById('newsBanner');if(b)b.remove();
   renderBell();setInterval(renderBell,1000);
@@ -2826,7 +2847,7 @@ renderNewsBanner=renderBell;
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612011256';
+const APP_BUILD='202612040849';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
