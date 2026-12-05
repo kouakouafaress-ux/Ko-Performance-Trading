@@ -39,7 +39,7 @@ const tag=(x,t)=>{const m=x.match(new RegExp('<'+t+'[^>]*>([^]*?)</'+t+'>'));ret
         if(f.k==='geo'&&!GEO_HOT.test(hay))continue; // Weltgeschehen nur mit möglichem Marktbezug
         let imp=tags.length?'medium':'low';
         if((f.k==='trump'&&tags.length)||(STRONG.test(hay)&&tags.some(t=>['fed','trade','gold'].includes(t)))||(tags.includes('geo')&&GEO_HOT.test(hay)&&STRONG.test(hay)))imp='high';
-        if(f.k==='trump'&&!(tags.some(t=>['fed','trade','fx','gold','crypto','macro'].includes(t))||(tags.includes('geo')&&STRONG.test(hay))))continue;           // Trump nur mit Wirtschafts-/Marktbezug
+        if(f.k==='trump'&&!(tags.some(t=>['fed','trade','gold','crypto','macro'].includes(t))||(tags.includes('geo')&&STRONG.test(hay))))continue;           // Trump nur mit Wirtschafts-/Marktbezug
         if(f.k!=='trump'&&(!STRONG.test(title)||NOISE.test(title)||/ahead of/i.test(title)||!tags.length))continue; // nur echte Marktbeweger
         if(tags.includes('crypto'))imp='high';
         out.push({src:f.src,k:f.k,title,text:f.k==='trump'?'':text,link,ts,tags,imp});

@@ -320,6 +320,17 @@
   .bp-det{margin:-3px 0 6px 52px;border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:12px}.bp-det div{margin:4px 0}.bp-det small{display:block;color:var(--muted);font-size:10.5px}
   .bp-all{color:var(--gold)}
   @media(max-width:520px){.news-cd .cd-t{font-size:15px}.news-cd .cd-l{max-width:120px}}
+  /* Morgen-Briefing */
+  .briefing{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .briefing.hot{border-left-color:var(--red);background:linear-gradient(180deg,rgba(248,81,73,.07),transparent 60%),var(--panel)}
+  .briefing.mid{border-left-color:#f0883e}
+  .br-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;margin-bottom:6px}
+  .br-mood{font-size:13.5px;line-height:1.45;margin-bottom:4px}
+  .br-sec{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 4px}
+  .br-row,.br-w{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:12.5px;padding:3px 0;color:var(--txt);text-decoration:none}
+  .br-w:hover{color:var(--gold)}.br-t{color:var(--muted);font-variant-numeric:tabular-nums}
+  .br-cur{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.br-cur .chip{margin:0}
+  .br-rule{margin-top:10px;font-size:12.5px;font-weight:700;color:#ff8b84;background:rgba(248,81,73,.1);border-radius:8px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -1052,7 +1063,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612040849</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612051626</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2846,8 +2857,50 @@ renderNewsBanner=renderBell;
 })();
 
 
+/* ===== ☀️ MORGEN-BRIEFING (aus Kalender + Weltnews zusammengestellt, ohne KI) ===== */
+const CUR_IMPACT={USD:'USD, Gold (XAU), US-Indizes',EUR:'EUR/USD, DAX',GBP:'GBP/USD',JPY:'USD/JPY',CAD:'USD/CAD',AUD:'AUD/USD',NZD:'NZD/USD',CHF:'USD/CHF',CNY:'AUD, Rohstoffe'};
+function renderBriefing(){
+  const host=document.getElementById('briefing');if(!host)return;
+  const now=new Date(),todayK=dayKey(now),wd=now.getDay(),hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  const today=(newsData||[]).filter(e=>dayKey(new Date(e.date))===todayK);
+  const groups=bellGroups();                                // starke Termine, nach Uhrzeit gebündelt
+  const allStrongToday=today.filter(isStrong);
+  const highOther=today.filter(e=>e.impact==='High'&&!isStrong(e));
+  const cur=[...new Set(allStrongToday.concat(highOther).map(e=>e.country))];
+  // Weltnews seit gestern 18 Uhr, nur wichtige
+  const since=new Date(now);since.setDate(since.getDate()-1);since.setHours(18,0,0,0);
+  const world=((worldData&&worldData.items)||[]).filter(n=>n.imp==='high'&&n.ts>=since.getTime()).slice(0,5);
+  // Gesamteinschätzung
+  let mood,cls;
+  if(wd===0||wd===6){mood='Wochenende: Märkte geschlossen. Zeit für Review & Journal.';cls='calm';}
+  else if(groups.length){mood=`Starker News-Tag: ${groups.map(g=>'<b class="bn">'+esc(g.text)+'</b> um '+hm(g.t)).join(', ')}. Rund um diese Zeiten erhöhte Volatilität.`;cls='hot';}
+  else if(highOther.length){mood='Mittlerer News-Tag: einige wichtige Termine, aber keine Top-Events.';cls='mid';}
+  else{mood='Ruhiger News-Tag: keine wichtigen Termine. Technik zählt heute.';cls='calm';}
+  const row=(t,html)=>`<div class="br-row"><span class="br-t">${t}</span><span>${html}</span></div>`;
+  host.className='briefing '+cls;
+  host.innerHTML=`<div class="br-h"><b>☀️ Dein Morgen-Briefing</b><span class="small">${now.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'})}</span></div>
+    <div class="br-mood">${mood}</div>
+    ${groups.length?`<div class="br-sec">📅 Starke Termine</div>${groups.map(g=>row(hm(g.t),g.html+` <span class="small">(${g.items.length} Daten)</span>`)).join('')}`:''}
+    ${highOther.length?`<div class="br-sec">🟠 Weitere wichtige Termine</div>${highOther.slice(0,6).map(e=>row(hm(e.date),(FLAG[e.country]||e.country)+' '+esc(e.title))).join('')}`:''}
+    ${cur.length?`<div class="br-sec">💱 Betroffen</div><div class="br-cur">${cur.map(c=>`<span class="chip on">${FLAG[c]||''} ${c}</span><span class="small">${CUR_IMPACT[c]||''}</span>`).join(' ')}</div>`:''}
+    <div class="br-sec">🌍 Wichtige Weltnews seit gestern Abend</div>
+    ${world.length?world.map(n=>`<a class="br-w" href="${esc(n.link)}" target="_blank" rel="noopener"><span class="br-t">${hm(n.ts)}</span><span>${n.k==='trump'?'🇺🇸 Trump: ':''}${esc(n.title)}</span></a>`).join(''):'<div class="small">Nichts Auffälliges über Nacht 👍</div>'}
+    ${groups.length?`<div class="br-rule">⛔ Kein Trade 30 Min vor und nach: ${groups.map(g=>hm(g.t)).join(', ')} Uhr</div>`:''}
+    <div class="small" style="margin-top:8px">Automatisch zusammengestellt aus Forex Factory & Weltnews · kein Finanzrat</div>`;
+}
+(function initBriefing(){
+  const sec=document.getElementById('newsCalWrap');if(!sec)return;
+  const d=document.createElement('div');d.id='briefing';
+  const seg=document.querySelector('.nview')&&document.querySelector('.nview').parentNode;
+  (seg||sec).parentNode.insertBefore(d,seg||sec);
+  renderBriefing();setInterval(renderBriefing,30000);
+  const _ln=loadNews;loadNews=async function(){const r=await _ln.apply(this,arguments);renderBriefing();return r;};
+  const _lw=loadWorld;loadWorld=async function(){const r=await _lw.apply(this,arguments);renderBriefing();return r;};
+})();
+
+
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612040849';
+const APP_BUILD='202612051626';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
