@@ -331,6 +331,16 @@
   .br-w:hover{color:var(--gold)}.br-t{color:var(--muted);font-variant-numeric:tabular-nums}
   .br-cur{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.br-cur .chip{margin:0}
   .br-rule{margin-top:10px;font-size:12.5px;font-weight:700;color:#ff8b84;background:rgba(248,81,73,.1);border-radius:8px;padding:6px 10px}
+  /* Claude-Briefing */
+  .cbrief{background:var(--panel);border:1px solid var(--line);border-left:4px solid #a371f7;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .cbrief.old{opacity:.8}
+  .cb-b{border-top:1px solid var(--line);padding:6px 0}.cb-b summary{cursor:pointer;font-weight:800;font-size:13.5px;list-style:none}
+  .cb-b summary::-webkit-details-marker{display:none}.cb-b summary::after{content:' ▾';color:var(--muted)}.cb-b[open] summary::after{content:' ▴'}
+  .cb-b p{margin:5px 0;font-size:13px;line-height:1.5}
+  .cb-sp{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .cb-s{font-size:12px;font-weight:700;background:rgba(248,81,73,.12);color:#ff8b84;border:1px solid rgba(248,81,73,.4);border-radius:20px;padding:3px 10px}
+  .cb-s.now{background:var(--red);color:#fff}.cb-s.past{opacity:.45;text-decoration:line-through}
+  .cb-empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1063,7 +1073,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612051626</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612051638</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2853,7 +2863,7 @@ renderNewsBanner=renderBell;
   document.getElementById('newsCountdown').onclick=e=>{e.stopPropagation();document.getElementById('newsBell').click();};
   document.addEventListener('click',e=>{const p=document.getElementById('bellPop');if(p&&!e.target.closest('#bellPop,#newsBell'))p.classList.remove('open');});
   const b=document.getElementById('newsBanner');if(b)b.remove();
-  renderBell();setInterval(renderBell,1000);
+  renderBell();setInterval(()=>renderBell(),1000);
 })();
 
 
@@ -2899,8 +2909,64 @@ function renderBriefing(){
 })();
 
 
+/* ===== 🤖 CLAUDE-BRIEFING (kommt jeden Morgen aus der Cloud-Aufgabe über Supabase) ===== */
+let cbData=null;
+function cbToken(){try{const s=JSON.parse(localStorage.getItem('tc_sb_auth')||'null');return s&&(s.access_token||(s.currentSession&&s.currentSession.access_token))||null;}catch(e){return null;}}
+async function loadClaudeBrief(){
+  try{const c=JSON.parse(localStorage.getItem('tc_cbrief')||'null');if(c)cbData=c;}catch(e){}
+  const tok=cbToken();
+  if(tok){try{
+    const r=await fetch(SB_URL+'/rest/v1/briefings?select=day,text,sperren,created_at&order=day.desc&limit=1',{headers:{apikey:SB_KEY,Authorization:'Bearer '+tok},cache:'no-store'});
+    if(r.ok){const j=await r.json();if(j[0]){cbData=j[0];try{localStorage.setItem('tc_cbrief',JSON.stringify(cbData));}catch(e){}}}
+  }catch(e){}}
+  renderClaudeBrief();renderBell();
+}
+// Sperren nur für heute, als Zeitstempel
+function cbSperren(){
+  if(!cbData||cbData.day!==dayKey(new Date()))return[];
+  const t=s=>{const[h,m]=String(s).split(':').map(Number);const d=new Date();d.setHours(h,m||0,0,0);return d.getTime();};
+  return(cbData.sperren||[]).filter(s=>s&&s.von&&s.bis).map(s=>({a:t(s.von),b:t(s.bis),von:s.von,bis:s.bis,grund:s.grund||''}));
+}
+function renderClaudeBrief(){
+  const host=document.getElementById('cbrief');if(!host)return;
+  if(!cbData){host.innerHTML=cbToken()?'':'<div class="cb-empty small">🤖 Claude-Briefing: in den Einstellungen mit deinem Sync-Konto anmelden, dann erscheint es hier jeden Morgen.</div>';host.className='';return;}
+  const today=cbData.day===dayKey(new Date());
+  const lines=String(cbData.text).replace(/\r/g,'').split('\n');
+  const blocks=[];let cur=null;
+  lines.forEach(l=>{if(/^[━─-]{5,}\s*$/.test(l.trim()))return;
+    if(/^\s*[①②③④⑤⑥⑦⑧]/.test(l)||!cur){cur={h:l.trim(),b:[]};blocks.push(cur);}else cur.b.push(l);});
+  const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[\*\-•]\s+/,'• ');
+  const sp=cbSperren(),now=Date.now();
+  host.className='cbrief'+(today?'':' old');
+  host.innerHTML=`<div class="br-h"><b>🤖 Dein Claude-Briefing</b><span class="small">${today?'heute':'vom '+new Date(cbData.day).toLocaleDateString('de-DE')} · ${new Date(cbData.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span></div>
+   ${sp.length?`<div class="cb-sp">${sp.map(s=>`<span class="cb-s${now>=s.a&&now<s.b?' now':now>=s.b?' past':''}">⛔ ${s.von}–${s.bis}${s.grund?' · '+esc(s.grund):''}</span>`).join('')}</div>`:''}
+   ${blocks.map((b,i)=>`<details class="cb-b"${i<2?' open':''}><summary>${fmt(b.h)}</summary><div>${b.b.filter(x=>x.trim()).map(x=>`<p>${fmt(x)}</p>`).join('')}</div></details>`).join('')}
+   ${today?'':'<div class="small" style="margin-top:6px">Das heutige Briefing ist noch nicht da (kommt gegen 7:30).</div>'}`;
+}
+(function initClaudeBrief(){
+  const b=document.getElementById('briefing');if(!b)return;
+  const d=document.createElement('div');d.id='cbrief';b.parentNode.insertBefore(d,b);
+  // Countdown/Glocke: aktive Sperre hat Vorrang
+  const _rb=renderBell;renderBell=function(){_rb();
+    const cd=document.getElementById('newsCountdown'),bell=document.getElementById('newsBell');if(!cd)return;
+    const now=Date.now(),sp=cbSperren(),act=sp.find(s=>now>=s.a&&now<s.b),nxt=sp.filter(s=>s.a>now).sort((x,y)=>x.a-y.a)[0];
+    if(act){cd.style.display='';cd.classList.add('hot');cd.innerHTML=`<span class="cd-t"><b class="bn">⛔ SPERRE</b> bis ${act.bis}</span>`;bell.classList.add('pulse');}
+    else if(nxt&&nxt.a-now<=30*60000&&cd.style.display==='none'){cd.style.display='';cd.classList.add('hot');cd.innerHTML=`<span class="cd-t"><b class="bn">Sperre</b> ${mmss(nxt.a-now)}</span>`;}
+  };
+  renderNewsBanner=renderBell;
+  // Sperren auch im Glocken-Fenster
+  const _dp=drawBellPop;drawBellPop=function(){_dp();const pop=document.getElementById('bellPop'),sp=cbSperren(),now=Date.now();
+    if(!sp.length||!pop)return;const sec=pop.querySelector('.bp-sec');if(!sec)return;
+    const div=document.createElement('div');div.innerHTML=`<div class="bp-sec">⛔ Sperrzeiten heute (Claude)</div>`+sp.map(s=>`<div class="bp-i${now>=s.a&&now<s.b?' hot':''}" style="cursor:default"><span class="bp-time">${s.von}</span><span class="bp-t">bis ${s.bis}${s.grund?'<small>'+esc(s.grund)+'</small>':''}</span><span class="bp-r">${now>=s.b?'vorbei':now>=s.a?'JETZT':inTxt(s.a-now)}</span></div>`).join('');
+    sec.parentNode.insertBefore(div,sec);};
+  loadClaudeBrief();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadClaudeBrief();});
+  setInterval(loadClaudeBrief,10*60000);setInterval(renderClaudeBrief,60000);
+})();
+
+
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612051626';
+const APP_BUILD='202612051638';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
