@@ -345,6 +345,11 @@
   header>div:first-child{flex:1 1 280px;min-width:0}
   header .clock-box{margin-left:auto}
   [dir=rtl] header .clock-box{margin-left:0;margin-right:auto;text-align:left}
+  @media (max-width:700px){
+    header .hdr-actions{order:2;margin-left:auto;position:static}
+    header .clock-box{order:3;flex-basis:100%;text-align:right}
+    .bell-pop{position:fixed;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));width:auto;max-height:75vh;overflow:auto}
+  }
 </style>
 </head>
 <body>
@@ -1077,7 +1082,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612091039</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612092203</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -3057,7 +3062,7 @@ function applyLang(){
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612091039';
+const APP_BUILD='202612092203';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
