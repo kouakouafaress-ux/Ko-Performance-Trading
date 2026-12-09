@@ -341,6 +341,10 @@
   .cb-s{font-size:12px;font-weight:700;background:rgba(248,81,73,.12);color:#ff8b84;border:1px solid rgba(248,81,73,.4);border-radius:20px;padding:3px 10px}
   .cb-s.now{background:var(--red);color:#fff}.cb-s.past{opacity:.45;text-decoration:line-through}
   .cb-empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  /* Uhr rechts neben Glocke */
+  header>div:first-child{flex:1 1 280px;min-width:0}
+  header .clock-box{margin-left:auto}
+  [dir=rtl] header .clock-box{margin-left:0;margin-right:auto;text-align:left}
 </style>
 </head>
 <body>
@@ -1073,7 +1077,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612051638</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612091039</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -1192,9 +1196,9 @@ tabs.forEach(([id,label],i)=>{
 function updateClock(){
   const now=new Date();
   const opts={timeZone:'Europe/Berlin'};
-  const time=now.toLocaleTimeString('de-DE',{...opts,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const wd=now.toLocaleDateString('de-DE',{...opts,weekday:'short'});
-  const date=now.toLocaleDateString('de-DE',{...opts,day:'2-digit',month:'2-digit',year:'numeric'});
+  const time=now.toLocaleTimeString(window.LANG_LOC||'de-DE',{...opts,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const wd=now.toLocaleDateString(window.LANG_LOC||'de-DE',{...opts,weekday:'short'});
+  const date=now.toLocaleDateString(window.LANG_LOC||'de-DE',{...opts,day:'2-digit',month:'2-digit',year:'numeric'});
   document.getElementById('ctime').textContent=time;
   document.getElementById('cdate').textContent=`${wd}, ${date}`;
   const b=new Date(now.toLocaleString('en-US',{timeZone:'Europe/Berlin'}));
@@ -2965,8 +2969,95 @@ function renderClaudeBrief(){
 })();
 
 
+/* ===== 🌐 SPRACHEN (Oberfläche) ===== */
+const LANGS=[['de','🇩🇪 Deutsch','de-DE'],['en','🇬🇧 English','en-GB'],['ru','🇷🇺 Русский','ru-RU'],['es','🇪🇸 Español','es-ES'],['it','🇮🇹 Italiano','it-IT'],['pl','🇵🇱 Polski','pl-PL'],['nl','🇳🇱 Nederlands','nl-NL'],['sv','🇸🇪 Svenska','sv-SE'],['da','🇩🇰 Dansk','da-DK'],['fr','🇫🇷 Français','fr-FR'],['ar','🇸🇦 العربية','ar'],['ms','🇲🇾 Bahasa Melayu','ms-MY'],['id','🇮🇩 Bahasa Indonesia','id-ID']];
+// Reihenfolge: en ru es it pl nl sv da fr ar ms id
+const T={
+'📊 Dashboard':['📊 Dashboard','📊 Панель','📊 Panel','📊 Dashboard','📊 Pulpit','📊 Dashboard','📊 Översikt','📊 Oversigt','📊 Tableau de bord','📊 لوحة التحكم','📊 Papan Pemuka','📊 Dasbor'],
+'🌅 Tagesstart':['🌅 Day Start','🌅 Начало дня','🌅 Inicio del día','🌅 Inizio giornata','🌅 Start dnia','🌅 Dagstart','🌅 Dagsstart','🌅 Dagstart','🌅 Début de journée','🌅 بداية اليوم','🌅 Mula Hari','🌅 Awal Hari'],
+'✅ Checkliste':['✅ Checklist','✅ Чек-лист','✅ Lista','✅ Checklist','✅ Lista kontrolna','✅ Checklist','✅ Checklista','✅ Tjekliste','✅ Checklist','✅ قائمة التحقق','✅ Senarai Semak','✅ Daftar Periksa'],
+'📈 Strategien':['📈 Strategies','📈 Стратегии','📈 Estrategias','📈 Strategie','📈 Strategie','📈 Strategieën','📈 Strategier','📈 Strategier','📈 Stratégies','📈 الاستراتيجيات','📈 Strategi','📈 Strategi'],
+'🕯️ Chart-Patterns':['🕯️ Chart Patterns','🕯️ Паттерны','🕯️ Patrones','🕯️ Pattern','🕯️ Formacje','🕯️ Patronen','🕯️ Mönster','🕯️ Mønstre','🕯️ Figures','🕯️ أنماط الرسم','🕯️ Corak Carta','🕯️ Pola Grafik'],
+'💱 Paare':['💱 Pairs','💱 Пары','💱 Pares','💱 Coppie','💱 Pary','💱 Paren','💱 Par','💱 Par','💱 Paires','💱 الأزواج','💱 Pasangan','💱 Pasangan'],
+'📰 News':['📰 News','📰 Новости','📰 Noticias','📰 Notizie','📰 Wiadomości','📰 Nieuws','📰 Nyheter','📰 Nyheder','📰 Actualités','📰 الأخبار','📰 Berita','📰 Berita'],
+'🧮 Rechner':['🧮 Calculator','🧮 Калькулятор','🧮 Calculadora','🧮 Calcolatore','🧮 Kalkulator','🧮 Rekenmachine','🧮 Kalkylator','🧮 Lommeregner','🧮 Calculatrice','🧮 الحاسبة','🧮 Kalkulator','🧮 Kalkulator'],
+'📜 Regeln':['📜 Rules','📜 Правила','📜 Reglas','📜 Regole','📜 Zasady','📜 Regels','📜 Regler','📜 Regler','📜 Règles','📜 القواعد','📜 Peraturan','📜 Aturan'],
+'✍️ Journal':['✍️ Journal','✍️ Журнал','✍️ Diario','✍️ Diario','✍️ Dziennik','✍️ Journaal','✍️ Journal','✍️ Journal','✍️ Journal','✍️ السجل','✍️ Jurnal','✍️ Jurnal'],
+'📅 Monats-Tracker':['📅 Monthly Tracker','📅 Месяц','📅 Mensual','📅 Mensile','📅 Miesiąc','📅 Maandoverzicht','📅 Månad','📅 Måned','📅 Suivi mensuel','📅 المتابعة الشهرية','📅 Penjejak Bulanan','📅 Pelacak Bulanan'],
+'🗺️ Roadmap':['🗺️ Roadmap','🗺️ План','🗺️ Hoja de ruta','🗺️ Percorso','🗺️ Plan','🗺️ Roadmap','🗺️ Färdplan','🗺️ Køreplan','🗺️ Feuille de route','🗺️ خارطة الطريق','🗺️ Peta Jalan','🗺️ Peta Jalan'],
+'⚙️ Einstellungen':['⚙️ Settings','⚙️ Настройки','⚙️ Ajustes','⚙️ Impostazioni','⚙️ Ustawienia','⚙️ Instellingen','⚙️ Inställningar','⚙️ Indstillinger','⚙️ Paramètres','⚙️ الإعدادات','⚙️ Tetapan','⚙️ Pengaturan'],
+'Dein komplettes Trading-System · Asia Range + ORB 15min + Price Action':['Your complete trading system · Asia Range + ORB 15min + Price Action','Твоя торговая система · Asia Range + ORB 15min + Price Action','Tu sistema de trading · Asia Range + ORB 15min + Price Action','Il tuo sistema di trading · Asia Range + ORB 15min + Price Action','Twój system tradingowy · Asia Range + ORB 15min + Price Action','Jouw tradingsysteem · Asia Range + ORB 15min + Price Action','Ditt tradingsystem · Asia Range + ORB 15min + Price Action','Dit tradingsystem · Asia Range + ORB 15min + Price Action','Ton système de trading · Asia Range + ORB 15min + Price Action','نظام التداول الخاص بك · Asia Range + ORB 15min + Price Action','Sistem dagangan anda · Asia Range + ORB 15min + Price Action','Sistem trading kamu · Asia Range + ORB 15min + Price Action'],
+'Markt ruhig':['Market quiet','Рынок спокоен','Mercado tranquilo','Mercato calmo','Rynek spokojny','Markt rustig','Lugn marknad','Roligt marked','Marché calme','السوق هادئ','Pasaran tenang','Pasar tenang'],
+'Tagesstart — deine Routine':['Day start — your routine','Начало дня — твоя рутина','Inicio del día — tu rutina','Inizio giornata — la tua routine','Start dnia — twoja rutyna','Dagstart — jouw routine','Dagsstart — din rutin','Dagstart — din rutine','Début de journée — ta routine','بداية اليوم — روتينك','Mula hari — rutin anda','Awal hari — rutinitasmu'],
+'Pre-Trade-Checkliste':['Pre-trade checklist','Чек-лист перед сделкой','Lista previa','Checklist pre-trade','Lista przed transakcją','Checklist vooraf','Checklista före trade','Tjekliste før handel','Checklist avant trade','قائمة ما قبل الصفقة','Senarai semak pra-dagangan','Daftar periksa pra-trade'],
+'Strategien — aufklappen & auswählen':['Strategies — expand & select','Стратегии — раскрыть и выбрать','Estrategias — abrir y elegir','Strategie — apri e scegli','Strategie — rozwiń i wybierz','Strategieën — openen & kiezen','Strategier — fäll ut & välj','Strategier — fold ud & vælg','Stratégies — ouvrir & choisir','الاستراتيجيات — افتح واختر','Strategi — buka & pilih','Strategi — buka & pilih'],
+'Chart-Pattern Übersicht':['Chart pattern overview','Обзор паттернов','Resumen de patrones','Panoramica pattern','Przegląd formacji','Overzicht patronen','Översikt mönster','Oversigt mønstre','Aperçu des figures','نظرة على الأنماط','Gambaran corak','Ikhtisar pola'],
+'Währungspaare — Übersicht':['Currency pairs — overview','Валютные пары — обзор','Pares de divisas — resumen','Coppie di valute — panoramica','Pary walutowe — przegląd','Valutaparen — overzicht','Valutapar — översikt','Valutapar — oversigt','Paires de devises — aperçu','أزواج العملات — نظرة عامة','Pasangan mata wang — gambaran','Pasangan mata uang — ikhtisar'],
+'Rechner':['Calculator','Калькулятор','Calculadora','Calcolatore','Kalkulator','Rekenmachine','Kalkylator','Lommeregner','Calculatrice','الحاسبة','Kalkulator','Kalkulator'],
+'Regeln, Risiko & Sessions':['Rules, risk & sessions','Правила, риск и сессии','Reglas, riesgo y sesiones','Regole, rischio e sessioni','Zasady, ryzyko i sesje','Regels, risico & sessies','Regler, risk & sessioner','Regler, risiko & sessioner','Règles, risque & sessions','القواعد والمخاطر والجلسات','Peraturan, risiko & sesi','Aturan, risiko & sesi'],
+'✍️ Trading Journal':['✍️ Trading Journal','✍️ Торговый журнал','✍️ Diario de trading','✍️ Diario di trading','✍️ Dziennik tradingu','✍️ Tradingjournaal','✍️ Tradingjournal','✍️ Tradingjournal','✍️ Journal de trading','✍️ سجل التداول','✍️ Jurnal Dagangan','✍️ Jurnal Trading'],
+'📅 Monats-Tracker':['📅 Monthly Tracker','📅 Месячный трекер','📅 Seguimiento mensual','📅 Tracker mensile','📅 Tracker miesięczny','📅 Maandoverzicht','📅 Månadsöversikt','📅 Månedsoversigt','📅 Suivi mensuel','📅 المتابعة الشهرية','📅 Penjejak Bulanan','📅 Pelacak Bulanan'],
+'Lern-Roadmap (90 Tage)':['Learning roadmap (90 days)','План обучения (90 дней)','Plan de aprendizaje (90 días)','Percorso di studio (90 giorni)','Plan nauki (90 dni)','Leerroadmap (90 dagen)','Lärplan (90 dagar)','Læringsplan (90 dage)','Plan d\'apprentissage (90 jours)','خطة التعلم (90 يومًا)','Peta pembelajaran (90 hari)','Peta belajar (90 hari)'],
+'🌐 Sprache':['🌐 Language','🌐 Язык','🌐 Idioma','🌐 Lingua','🌐 Język','🌐 Taal','🌐 Språk','🌐 Sprog','🌐 Langue','🌐 اللغة','🌐 Bahasa','🌐 Bahasa'],
+'Dein Morgen-Briefing':['Your morning briefing','Твой утренний брифинг','Tu resumen matinal','Il tuo briefing mattutino','Twój poranny briefing','Jouw ochtendbriefing','Din morgonbriefing','Din morgenbriefing','Ton briefing du matin','ملخصك الصباحي','Taklimat pagi anda','Briefing pagimu'],
+'🤖 Dein Claude-Briefing':['🤖 Your Claude briefing','🤖 Твой брифинг Claude','🤖 Tu briefing de Claude','🤖 Il tuo briefing Claude','🤖 Twój briefing Claude','🤖 Jouw Claude-briefing','🤖 Din Claude-briefing','🤖 Din Claude-briefing','🤖 Ton briefing Claude','🤖 ملخص Claude','🤖 Taklimat Claude anda','🤖 Briefing Claude-mu'],
+'🔔 Wichtige News':['🔔 Important news','🔔 Важные новости','🔔 Noticias importantes','🔔 Notizie importanti','🔔 Ważne wiadomości','🔔 Belangrijk nieuws','🔔 Viktiga nyheter','🔔 Vigtige nyheder','🔔 Actualités importantes','🔔 أخبار مهمة','🔔 Berita penting','🔔 Berita penting'],
+'📅 Starke Termine heute':['📅 Strong events today','📅 Важные события сегодня','📅 Eventos fuertes hoy','📅 Eventi forti oggi','📅 Ważne wydarzenia dziś','📅 Sterke events vandaag','📅 Starka händelser idag','📅 Stærke begivenheder i dag','📅 Événements forts du jour','📅 أحداث قوية اليوم','📅 Acara penting hari ini','📅 Acara penting hari ini'],
+'Keine starken Termine heute 👍':['No strong events today 👍','Сегодня без важных событий 👍','Sin eventos fuertes hoy 👍','Nessun evento forte oggi 👍','Brak ważnych wydarzeń dziś 👍','Geen sterke events vandaag 👍','Inga starka händelser idag 👍','Ingen stærke begivenheder i dag 👍','Aucun événement fort aujourd\'hui 👍','لا أحداث قوية اليوم 👍','Tiada acara penting hari ini 👍','Tidak ada acara penting hari ini 👍'],
+'Nichts Auffälliges':['Nothing notable','Ничего особенного','Nada destacable','Niente di rilevante','Nic szczególnego','Niets opvallends','Inget anmärkningsvärt','Intet bemærkelsesværdigt','Rien de notable','لا شيء لافت','Tiada yang ketara','Tidak ada yang menonjol'],
+'Wirtschaftskalender':['Economic calendar','Экономический календарь','Calendario económico','Calendario economico','Kalendarz ekonomiczny','Economische kalender','Ekonomisk kalender','Økonomisk kalender','Calendrier économique','التقويم الاقتصادي','Kalendar ekonomi','Kalender ekonomi'],
+'Weltnews & Trump':['World news & Trump','Мировые новости и Трамп','Noticias mundiales y Trump','Notizie mondiali e Trump','Świat i Trump','Wereldnieuws & Trump','Världsnyheter & Trump','Verdensnyheder & Trump','Monde & Trump','أخبار العالم وترامب','Berita dunia & Trump','Berita dunia & Trump'],
+'Alle Währungen':['All currencies','Все валюты','Todas las divisas','Tutte le valute','Wszystkie waluty','Alle valuta','Alla valutor','Alle valutaer','Toutes les devises','كل العملات','Semua mata wang','Semua mata uang'],
+'Alle':['All','Все','Todas','Tutte','Wszystkie','Alle','Alla','Alle','Toutes','الكل','Semua','Semua'],
+'Aktualisieren':['Refresh','Обновить','Actualizar','Aggiorna','Odśwież','Vernieuwen','Uppdatera','Opdater','Actualiser','تحديث','Muat semula','Perbarui'],
+'Speichern':['Save','Сохранить','Guardar','Salva','Zapisz','Opslaan','Spara','Gem','Enregistrer','حفظ','Simpan','Simpan'],
+'Abbrechen':['Cancel','Отмена','Cancelar','Annulla','Anuluj','Annuleren','Avbryt','Annuller','Annuler','إلغاء','Batal','Batal'],
+'Löschen':['Delete','Удалить','Eliminar','Elimina','Usuń','Verwijderen','Radera','Slet','Supprimer','حذف','Padam','Hapus'],
+'Anmelden':['Sign in','Войти','Iniciar sesión','Accedi','Zaloguj','Inloggen','Logga in','Log ind','Se connecter','تسجيل الدخول','Log masuk','Masuk'],
+'Abmelden':['Sign out','Выйти','Cerrar sesión','Esci','Wyloguj','Uitloggen','Logga ut','Log ud','Se déconnecter','تسجيل الخروج','Log keluar','Keluar'],
+'Konto erstellen':['Create account','Создать аккаунт','Crear cuenta','Crea account','Załóż konto','Account maken','Skapa konto','Opret konto','Créer un compte','إنشاء حساب','Cipta akaun','Buat akun'],
+'Konto-Einstellungen':['Account settings','Настройки аккаунта','Ajustes de cuenta','Impostazioni account','Ustawienia konta','Accountinstellingen','Kontoinställningar','Kontoindstillinger','Paramètres du compte','إعدادات الحساب','Tetapan akaun','Pengaturan akun'],
+'🧩 Listen verwalten':['🧩 Manage lists','🧩 Списки','🧩 Gestionar listas','🧩 Gestisci liste','🧩 Zarządzaj listami','🧩 Lijsten beheren','🧩 Hantera listor','🧩 Administrer lister','🧩 Gérer les listes','🧩 إدارة القوائم','🧩 Urus senarai','🧩 Kelola daftar'],
+'☁️ Geräte-Sync (Handy · Rechner · iPad)':['☁️ Device sync (phone · computer · iPad)','☁️ Синхронизация устройств','☁️ Sincronización de dispositivos','☁️ Sincronizzazione dispositivi','☁️ Synchronizacja urządzeń','☁️ Apparaat-sync','☁️ Enhetssynk','☁️ Enhedssynk','☁️ Synchro des appareils','☁️ مزامنة الأجهزة','☁️ Penyegerakan peranti','☁️ Sinkronisasi perangkat'],
+'⟳ Jetzt synchronisieren':['⟳ Sync now','⟳ Синхронизировать','⟳ Sincronizar ahora','⟳ Sincronizza ora','⟳ Synchronizuj teraz','⟳ Nu synchroniseren','⟳ Synka nu','⟳ Synkroniser nu','⟳ Synchroniser','⟳ مزامنة الآن','⟳ Segerak sekarang','⟳ Sinkronkan sekarang'],
+'Trader Name':['Trader name','Имя трейдера','Nombre','Nome trader','Imię tradera','Tradernaam','Tradernamn','Tradernavn','Nom du trader','اسم المتداول','Nama pedagang','Nama trader'],
+'Startkapital':['Starting capital','Стартовый капитал','Capital inicial','Capitale iniziale','Kapitał początkowy','Startkapitaal','Startkapital','Startkapital','Capital de départ','رأس المال الأولي','Modal permulaan','Modal awal'],
+'Währung':['Currency','Валюта','Divisa','Valuta','Waluta','Valuta','Valuta','Valuta','Devise','العملة','Mata wang','Mata uang'],
+'Pre-Trade-Checkliste ':['Pre-trade checklist','Чек-лист','Lista previa','Checklist pre-trade','Lista kontrolna','Checklist vooraf','Checklista','Tjekliste','Checklist','قائمة التحقق','Senarai semak','Daftar periksa'],
+'+ Hinzufügen':['+ Add','+ Добавить','+ Añadir','+ Aggiungi','+ Dodaj','+ Toevoegen','+ Lägg till','+ Tilføj','+ Ajouter','+ إضافة','+ Tambah','+ Tambah'],
+'Neu hinzufügen…':['Add new…','Добавить…','Añadir nuevo…','Aggiungi nuovo…','Dodaj nowy…','Nieuw toevoegen…','Lägg till ny…','Tilføj ny…','Ajouter…','إضافة جديد…','Tambah baharu…','Tambah baru…']
+};
+const LIDX={};LANGS.slice(1).forEach((l,i)=>LIDX[l[0]]=i);
+let LANG=localStorage.getItem('tc_lang')||'de';
+const L_ORIG=new WeakMap();
+function trStr(s){if(LANG==='de')return s;const k=s.trim();const r=T[k];if(!r)return s;const v=r[LIDX[LANG]];return v?s.replace(k,v):s;}
+function trNode(n){
+  if(n.nodeType===3){let m=L_ORIG.get(n);if(!m||n.nodeValue!==m.set){m={o:n.nodeValue,set:n.nodeValue};L_ORIG.set(n,m);}
+    const v=trStr(m.o);m.set=v;if(n.nodeValue!==v)n.nodeValue=v;return;}
+  if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='TEXTAREA')return;
+  if(n.placeholder!==undefined&&n.placeholder){if(!n.dataset.ph0)n.dataset.ph0=n.placeholder;const v=trStr(n.dataset.ph0);if(n.placeholder!==v)n.placeholder=v;}
+  n.childNodes.forEach(trNode);
+}
+let trBusy=false;
+function applyLang(){
+  const lg=LANGS.find(l=>l[0]===LANG)||LANGS[0];
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+  window.LANG_LOC=lg[2];trBusy=true;trNode(document.body);trBusy=false;
+}
+(function initLang(){
+  const sec=document.getElementById('einstellungen');if(!sec)return;
+  const p=document.createElement('div');p.className='panel';
+  p.innerHTML=`<h3 class="gold" style="margin-top:0">🌐 Sprache</h3><select id="langSel" style="width:100%;max-width:320px">${LANGS.map(l=>`<option value="${l[0]}"${l[0]===LANG?' selected':''}>${l[1]}</option>`).join('')}</select>`;
+  const first=sec.querySelector('.panel');sec.insertBefore(p,first);
+  p.querySelector('#langSel').onchange=e=>{LANG=e.target.value;localStorage.setItem('tc_lang',LANG);applyLang();};
+  new MutationObserver(ms=>{if(trBusy||LANG==='de')return;trBusy=true;
+    ms.forEach(m=>{if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode);});trBusy=false;}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  applyLang();
+})();
+
+
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612051638';
+const APP_BUILD='202612091039';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
