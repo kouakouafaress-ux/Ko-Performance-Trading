@@ -1082,7 +1082,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612092203</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612092207</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2373,7 +2373,8 @@ const Sync=(()=>{
     const c=conf();
     if(!c.url||!c.key||!window.supabase){status(window.supabase?'Sync noch nicht eingerichtet (Supabase-Daten fehlen).':'Sync-Bibliothek nicht geladen.',false);return;}
     sb=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'tc_sb_auth'}});
-    sb.auth.onAuthStateChange((_e,s)=>{user=s&&s.user||null;ui();if(user)pull();});
+    sb.auth.onAuthStateChange((ev,s)=>{user=s&&s.user||null;ui();if(user)pull();
+      if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Neues Passwort (mind. 6 Zeichen):');if(p&&p.length>=6){const {error}=await sb.auth.updateUser({password:p});alert(error?'Fehler: '+error.message:'Passwort geändert ✅');}},300);});
     sb.auth.getSession().then(({data})=>{user=data.session&&data.session.user||null;ui();if(user)pull();else status('Nicht angemeldet — Daten nur auf diesem Gerät.');});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user)pull();});
     window.addEventListener('online',()=>{if(user)pull();});
@@ -2403,7 +2404,13 @@ const Sync=(()=>{
     try{
       const {data,error}=await sb.from('cockpit_data').select('value,updated_at').eq('user_id',user.id).eq('key','cockpit').maybeSingle();
       if(error)throw error;
-      const remote=data&&data.value||{},rT=data?Date.parse(data.updated_at):0,lT=ls.get('tc_mtime',0);
+      const remote=data&&data.value||{},rT=data?Date.parse(data.updated_at):0;
+      // Gerät gehörte einem ANDEREN Konto → lokale Daten nie in dieses Konto übernehmen
+      const owner=ls.get('tc_owner',null);
+      if(owner&&owner!==user.id){trades=[];ls.set('tc_tomb',{});ls.set('tc_shot_q',[]);ls.set('tc_mtime',0);localStorage.removeItem('tc_cbrief');}
+      ls.set('tc_owner',user.id);
+      const lT=ls.get('tc_mtime',0);
+      if(owner&&owner!==user.id&&remote.cfg)cfg=Object.assign(cfg,remote.cfg);
       const before=JSON.stringify(trades),m=merge(remote);
       trades=m.trades;ls.set('tc_tomb',m.tomb);lastIds=new Set(trades.map(t=>String(t.id)));
       if(remote.cfg&&rT>lT){cfg=Object.assign(cfg,remote.cfg);}
@@ -2458,8 +2465,20 @@ const Sync=(()=>{
     document.getElementById('syncPw').value='';
     if(register&&!r.data.session)status('Fast fertig: Bestätige die E-Mail, dann hier anmelden.',true);
   }
-  async function signOut(){if(sb)await sb.auth.signOut();user=null;ui();}
-  return{init,touch,pull,push,uploadShot,fetchShot,deleteShot,signIn,signOut,saveConf:(u,k)=>{ls.set('tc_sb_url',u.trim());ls.set('tc_sb_key',k.trim());location.reload();}};
+  async function signOut(){
+    const wipe=confirm('Daten auch von DIESEM Gerät entfernen?\n\nOK = Gerät leeren (deine Trades bleiben sicher in deinem Konto und kommen beim nächsten Anmelden zurück).\nAbbrechen = Daten bleiben auf dem Gerät sichtbar.');
+    if(wipe&&user){busy=false;await push(true);}
+    if(sb)await sb.auth.signOut();user=null;
+    if(wipe){['tc_trades','tc_cfg','tc_tomb','tc_mtime','tc_shot_q','tc_cbrief','tc_owner'].forEach(k=>localStorage.removeItem(k));location.reload();return;}
+    ui();
+  }
+  async function resetPw(){
+    if(!sb)return;const email=(document.getElementById('syncEmail').value||'').trim()||prompt('Deine E-Mail-Adresse:');
+    if(!email)return;
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://kouakouafaress-ux.github.io/Ko-Performance-Trading/'});
+    alert(error?'Fehler: '+error.message:'E-Mail ist unterwegs 📧\nÖffne den Link darin – danach kannst du hier ein neues Passwort festlegen. Deine Daten bleiben erhalten.');
+  }
+  return{init,touch,pull,push,uploadShot,fetchShot,deleteShot,signIn,signOut,resetPw,saveConf:(u,k)=>{ls.set('tc_sb_url',u.trim());ls.set('tc_sb_key',k.trim());location.reload();}};
 })();
 // saveAll erweitern: jede Änderung wird automatisch synchronisiert
 {const _save=saveAll;saveAll=function(){_save.apply(this,arguments);Sync.touch();};}
@@ -2475,6 +2494,7 @@ const Sync=(()=>{
   const $=id=>document.getElementById(id);
   if($('syncLogin'))$('syncLogin').onclick=()=>Sync.signIn(false);
   if($('syncRegister'))$('syncRegister').onclick=()=>Sync.signIn(true);
+  if($('syncLoggedOut')&&!$('syncForgot')){const a=document.createElement('a');a.href='#';a.id='syncForgot';a.className='small';a.textContent='Passwort vergessen?';a.style.cssText='display:inline-block;margin-top:6px;color:var(--gold)';a.onclick=e=>{e.preventDefault();Sync.resetPw();};$('syncLoggedOut').querySelector('.jbtns').after(a);}
   if($('syncLogout'))$('syncLogout').onclick=()=>Sync.signOut();
   if($('syncNow'))$('syncNow').onclick=()=>Sync.pull();
   if($('syncConfSave'))$('syncConfSave').onclick=()=>Sync.saveConf($('syncUrl').value,$('syncKey').value);
@@ -3062,7 +3082,7 @@ function applyLang(){
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612092203';
+const APP_BUILD='202612092207';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
