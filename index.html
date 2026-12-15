@@ -370,6 +370,16 @@
   #lockBanner{position:sticky;top:env(safe-area-inset-top,0px);z-index:21;background:#c62828;color:#fff;padding:10px 16px;text-align:center;cursor:pointer;line-height:1.35}
   #lockBanner b{display:block;font-size:17px;font-weight:900}#lockBanner span{font-size:13px}
   nav{top:var(--lockh,0px)}.scorebar{top:calc(60px + var(--lockh,0px))}.export-reminder,.guard-banner{top:calc(48px + var(--lockh,0px))}
+  .pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:8px 0}
+  .pc{background:var(--panel2);border:1px solid var(--line);border-left:4px solid #6e7b8b;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;--c:#a9b4c0}
+  .pc.up{border-left-color:var(--green);--c:var(--green)}.pc.dn{border-left-color:var(--red);--c:#ff7b72}
+  .pc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;font-size:16px}.pc-k{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pc-d{color:var(--c);border:1px solid var(--c);border-radius:20px;padding:2px 10px;font-size:13px;font-weight:800;margin-top:6px}
+  .pc-l{font-size:12px;font-weight:700;color:var(--muted);margin-top:10px}.pc-t{font-size:14px;line-height:1.5}
+  .pc-m{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:auto;padding-top:12px}
+  .pc-m>div{border-radius:8px;padding:6px 10px;border:1px solid}.pc-m small{display:block;font-size:12px;color:var(--muted)}.pc-m b{font-size:15px;font-variant-numeric:tabular-nums}
+  .pc-m .s{border-color:rgba(63,185,80,.5);background:rgba(63,185,80,.1)}.pc-m .r{border-color:rgba(248,81,73,.5);background:rgba(248,81,73,.1)}
+  .pc-info button{background:none;border:0;color:var(--blue);font-size:13px;padding:6px 0;cursor:pointer}.pc-info>div{font-size:13px;line-height:1.5;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -1090,7 +1100,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612151659</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612151739</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -2954,6 +2964,30 @@ function renderBriefing(){
 })();
 
 
+/* ===== 📈 PAARE-KARTEN im Claude-Briefing (null = anderes Format, dann normale Textanzeige) ===== */
+let pcInfo=false;const cbOpen={}; // gemerkt, damit die Aktualisierung nichts zuklappt
+function pairCards(b){
+  if(!/②/.test(b.h))return null;
+  const out=[];let c=null;
+  for(const raw of b.b){const l=raw.replace(/\*\*/g,'').trim();let m;if(!l)continue;
+    if(m=l.match(/^Warum:\s*(.+)/i)){if(c)c.why=m[1];}
+    else if(m=l.match(/^Heute wichtig:\s*(.+)/i)){if(c)c.imp=m[1];}
+    else if(m=l.match(/^Unterstützung\s+(.+?)\s*·\s*Widerstand\s+([^·]+?)\.?$/i)){if(c){c.s=m[1];c.r=m[2];}}
+    else if(/^Unterstützung\s*=/i.test(l))continue;
+    else if(m=l.match(/^(.+?)\s*·\s*(.+?)\s*·\s*(⬆|⬇|↔)\uFE0F?\s*(.*)$/u))out.push(c={n:m[1],k:m[2],d:m[3],t:m[4],x:[]});
+    else if(c)c.x.push(l);
+    else return null;
+  }
+  if(!out.length||out.some(p=>!p.why))return null;
+  return `<div class="pc-info"><button type="button" onclick="pcInfo=!pcInfo;renderClaudeBrief()">ⓘ Was heißt Unterstützung und Widerstand?</button>${pcInfo?'<div><b>Unterstützung:</b> Hier kamen zuletzt Käufer.<br><b>Widerstand:</b> Hier kamen zuletzt Verkäufer.<br>Beides ist kein Stop und kein Ziel.</div>':''}</div>
+  <div class="pc-grid">${out.map(p=>{const k=p.d==='⬆'?'up':p.d==='⬇'?'dn':'fl';
+    return `<div class="pc ${k}"><div class="pc-h"><b>${esc(p.n)}</b><span class="pc-k">${esc(p.k)}</span></div>
+    <span class="pc-d">${k==='up'?'▲':k==='dn'?'▼':'◆'} ${esc(p.t||(k==='up'?'steigt':k==='dn'?'fällt':'unklar, nicht handeln'))}</span>
+    <div class="pc-l">Warum?</div><div class="pc-t">${esc(p.why)}</div>
+    ${p.imp?`<div class="pc-l">Heute wichtig</div><div class="pc-t">${esc(p.imp)}</div>`:''}${p.x.map(x=>`<div class="pc-t">${esc(x)}</div>`).join('')}
+    ${p.s?`<div class="pc-m"><div class="s"><small>Unterstützung</small><b>${esc(p.s)}</b></div><div class="r"><small>Widerstand</small><b>${esc(p.r)}</b></div></div>`:''}</div>`;}).join('')}</div>`;
+}
+
 /* ===== 🤖 CLAUDE-BRIEFING (kommt jeden Morgen aus der Cloud-Aufgabe über Supabase) ===== */
 let cbData=null;
 function cbToken(){try{const s=JSON.parse(localStorage.getItem('tc_sb_auth')||'null');return s&&(s.access_token||(s.currentSession&&s.currentSession.access_token))||null;}catch(e){return null;}}
@@ -2985,7 +3019,7 @@ function renderClaudeBrief(){
   host.className='cbrief'+(today?'':' old');
   host.innerHTML=`<div class="br-h"><b>🤖 Dein Claude-Briefing</b><span class="small">${today?'heute':'vom '+new Date(cbData.day).toLocaleDateString('de-DE')} · ${new Date(cbData.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span></div>
    ${sp.length?`<div class="cb-sp">${sp.map(s=>`<span class="cb-s${now>=s.a&&now<s.b?' now':now>=s.b?' past':''}">⛔ ${s.von}–${s.bis}${s.grund?' · '+esc(s.grund):''}</span>`).join('')}</div>`:''}
-   ${blocks.map((b,i)=>`<details class="cb-b"${i<2?' open':''}><summary>${fmt(b.h)}</summary><div>${b.b.filter(x=>x.trim()).map(x=>`<p>${fmt(x)}</p>`).join('')}</div></details>`).join('')}
+   ${blocks.map((b,i)=>`<details class="cb-b" data-i="${i}" ontoggle="cbOpen[this.dataset.i]=this.open"${(cbOpen[i]??(i<2||/②/.test(b.h)))?' open':''}><summary>${fmt(b.h)}</summary><div>${pairCards(b)||b.b.filter(x=>x.trim()).map(x=>`<p>${fmt(x)}</p>`).join('')}</div></details>`).join('')}
    ${today?'':'<div class="small" style="margin-top:6px">Das heutige Briefing ist noch nicht da (kommt gegen 7:30).</div>'}`;
 }
 (function initClaudeBrief(){
@@ -3187,7 +3221,7 @@ cbSperren=function(){
 
 
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612151659';
+const APP_BUILD='202612151739';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
