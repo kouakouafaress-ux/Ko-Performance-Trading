@@ -759,13 +759,29 @@
             <option value="0.10">Nasdaq (US100)</option>
             <option value="0.10">S&amp;P500 (US500)</option>
           </optgroup>
+                  <optgroup label="Krypto (Kontraktgröße unten einstellen)">
+            <option value="0.01" data-coin="BTCUSD">BTCUSD</option>
+            <option value="0.01" data-coin="XRPUSD">XRPUSD</option>
+            <option value="0.01" data-coin="SOLUSD">SOLUSD</option>
+          </optgroup>
         </select>
       </div>
     </div>
     <div class="res">Risiko: <b id="rEuro">10,00</b> &nbsp;·&nbsp; empfohlene Lot-Größe: <b id="rLot">0,05 Lot</b>
       <div class="small" id="rNote" style="margin-top:6px"></div>
+      <div class="small" id="cryUnit" style="margin-top:4px"></div>
     </div>
     <p class="small">Formel: Lot = (Kontostand × Risiko%) ÷ (Stop-Pips × Pip-Wert je 0,01 Lot). Pip-Wert je 0,01 Lot: Forex ~0,10$ · CAD/CHF-Quote ~0,11$ · Gold 1,00$ · Nasdaq/S&amp;P500 0,10$. <b>Hinweis:</b> Pip-Werte bei Fremdwährungs-Paaren schwanken leicht mit dem Wechselkurs — gerundete Richtwerte.</p>
+  </div>
+  <div class="panel calc" id="cryCS">
+    <h3 class="gold" style="margin-top:0">₿ Krypto: Kontraktgröße deines Brokers</h3>
+    <p class="small">Wie viele Coins sind bei deinem Broker <b>1,0 Lot</b>? Das ist von Broker zu Broker verschieden. Du findest es in MetaTrader: Rechtsklick auf das Symbol → <b>Spezifikation</b> → „Kontraktgröße“. Ohne den richtigen Wert stimmen die Krypto-Ergebnisse nicht.</p>
+    <div class="row">
+      <div><label>BTCUSD: Coins pro Lot</label><input type="number" step="any" min="0" data-k="BTCUSD"></div>
+      <div><label>XRPUSD: Coins pro Lot</label><input type="number" step="any" min="0" data-k="XRPUSD"></div>
+      <div><label>SOLUSD: Coins pro Lot</label><input type="number" step="any" min="0" data-k="SOLUSD"></div>
+    </div>
+    <p class="small">Punkte bei Krypto: BTC 1 Punkt = 1 $ · SOL 1 Punkt = 0,01 $ · XRP 1 Punkt = 0,0001 $. Beispiel: BTC fällt von 45.000 auf 44.700 = 300 Punkte.</p>
   </div>
   <div class="panel calc">
     <h3 class="gold" style="margin-top:0">Chance-Risiko-Verhältnis (CRV)</h3>
@@ -807,6 +823,11 @@
             <option data-pip="1">Gold (XAUUSD)</option>
             <option data-pip="1">Nasdaq (US100)</option>
             <option data-pip="1">S&amp;P500 (US500)</option>
+          </optgroup>
+                  <optgroup label="Krypto (Kontraktgröße unten einstellen)">
+            <option data-pip="1">BTCUSD</option>
+            <option data-pip="0.0001">XRPUSD</option>
+            <option data-pip="0.01">SOLUSD</option>
           </optgroup>
         </select>
       </div>
@@ -897,6 +918,11 @@
             <option value="1.00" data-pip="1">Gold (XAUUSD)</option>
             <option value="0.10" data-pip="1">Nasdaq (US100)</option>
             <option value="0.10" data-pip="1">S&amp;P500 (US500)</option>
+          </optgroup>
+                  <optgroup label="Krypto (Kontraktgröße unten einstellen)">
+            <option value="0.01" data-coin="BTCUSD" data-pip="1">BTCUSD</option>
+            <option value="0.01" data-coin="XRPUSD" data-pip="0.0001">XRPUSD</option>
+            <option value="0.01" data-coin="SOLUSD" data-pip="0.01">SOLUSD</option>
           </optgroup>
         </select>
       </div>
@@ -1100,7 +1126,7 @@
 <!-- ═══════════ EINSTELLUNGEN (letzter Tab) ═══════════ -->
 <section id="einstellungen">
   <h2>⚙️ Einstellungen</h2>
-  <p class="small" style="margin:-6px 0 8px">App-Version: 202612151739</p>
+  <p class="small" style="margin:-6px 0 8px">App-Version: 202612211117</p>
   <p class="lead">Konto, Backup &amp; Daten. Mit dem Geräte-Sync sind deine Trades, Einstellungen und Screenshots automatisch auf Handy, Rechner und iPad gleich.</p>
   <div class="panel">
     <h3 class="gold" style="margin-top:0">🧩 Listen verwalten</h3>
@@ -3220,8 +3246,23 @@ cbSperren=function(){
 })();
 
 
+/* ===== ₿ KRYPTO im Rechner: Pip-Wert hängt von der Kontraktgröße des Brokers ab ===== */
+const CRY={BTCUSD:{pip:1,u:'1 $'},XRPUSD:{pip:0.0001,u:'0,0001 $'},SOLUSD:{pip:0.01,u:'0,01 $'}};
+function cryCS(){let o={};try{o=JSON.parse(localStorage.getItem('tc_crypto_cs')||'{}')}catch(e){}return Object.fromEntries(Object.keys(CRY).map(k=>[k,+o[k]>0?+o[k]:1]));}
+function cryApply(){const cs=cryCS();
+  document.querySelectorAll('option[data-coin]').forEach(o=>{const k=o.dataset.coin;o.value=String(0.01*cs[k]*CRY[k].pip);});
+  const sel=document.getElementById('inst'),o=sel.options[sel.selectedIndex],n=document.getElementById('cryUnit');
+  if(n)n.textContent=o&&o.dataset.coin?`${o.dataset.coin}: 1 Punkt = ${CRY[o.dataset.coin].u} Kursbewegung · 1 Lot = ${cs[o.dataset.coin].toLocaleString('de-DE')} ${cs[o.dataset.coin]===1?'Coin':'Coins'}`:'';
+  calcLot();calcCRV();calcPnL();}
+(function(){
+  const box=document.getElementById('cryCS');if(!box)return;const cs=cryCS();
+  box.querySelectorAll('input').forEach(i=>{i.value=cs[i.dataset.k];i.addEventListener('input',()=>{const o=cryCS();if(+i.value>0)o[i.dataset.k]=+i.value;localStorage.setItem('tc_crypto_cs',JSON.stringify(o));cryApply();});});
+  document.getElementById('inst').addEventListener('input',cryApply);cryApply();
+})();
+
+
 /* ===== AUTO-UPDATE (verhindert alte, zwischengespeicherte Versionen auf dem Handy) ===== */
-const APP_BUILD='202612151739';
+const APP_BUILD='202612211117';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname==='localhost')return;
   try{
