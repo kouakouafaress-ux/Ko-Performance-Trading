@@ -97,11 +97,11 @@ dialog::backdrop{background:#0009}
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
-<script src="bon.js"></script>
+<script src="bon.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CATS=['Obst & Gemüse','Milch & Käse','Fleisch & Fisch','Brot & Backwaren','Vorrat','Tiefkühl','Süßes & Snacks','Getränke','Alkohol','Drogerie','Haushalt','Baby & Kind','Tier','Sonstiges'];
+const CATS=['Obst & Gemüse','Milch & Käse','Fleisch & Fisch','Brot & Backwaren','Vorrat','Tiefkühl','Süßes & Snacks','Getränke','Alkohol','Drogerie','Haushalt','Baby & Kind','Tier','Pfand','Sonstiges'];
 const BASE=['REWE','Lidl','Aldi','Edeka','Kaufland','Penny','Netto','dm','Rossmann'];
 const S={tab:'start',mode:'w',off:0,q:'',store:null,receipts:[],stores:[],loaded:false,draft:null,photos:[],view:null,err:''};
 let db=null,ctl=null;const canImg=true,maxImg=6;
@@ -132,8 +132,8 @@ function previous(){
 /* ---------- Spartipps aus den eigenen Daten ---------- */
 function tips(rs){
   const out=[],since=iso(add(new Date(),-120)),hist=new Map();
-  for(const r of S.receipts)if(r.date>=since)for(const i of r.items)if(i.price>0){const k=key(i.name)+'|'+i.unit;(hist.get(k)||hist.set(k,[]).get(k)).push({store:r.store,date:r.date,u:i.price/i.qty})}
-  const cur=new Map();for(const r of rs)for(const i of r.items)if(i.price>0){const k=key(i.name)+'|'+i.unit+'|'+r.store;const c=cur.get(k)||{i,store:r.store,qty:0,sum:0};c.qty+=i.qty;c.sum+=i.price;cur.set(k,c)}
+  for(const r of S.receipts)if(r.date>=since)for(const i of r.items)if(i.price>0&&i.cat!=='Pfand'){const k=key(i.name)+'|'+i.unit;(hist.get(k)||hist.set(k,[]).get(k)).push({store:r.store,date:r.date,u:i.price/i.qty})}
+  const cur=new Map();for(const r of rs)for(const i of r.items)if(i.price>0&&i.cat!=='Pfand'){const k=key(i.name)+'|'+i.unit+'|'+r.store;const c=cur.get(k)||{i,store:r.store,qty:0,sum:0};c.qty+=i.qty;c.sum+=i.price;cur.set(k,c)}
   for(const c of cur.values()){
     const h=hist.get(key(c.i.name)+'|'+c.i.unit)||[],by={};
     for(const x of h)(by[x.store]??=[]).push(x.u);
@@ -146,7 +146,7 @@ function tips(rs){
   const fun=cats.filter(c=>['Süßes & Snacks','Getränke','Alkohol'].includes(c.name)),fs=fun.reduce((a,c)=>a+c.sum,0);
   if(sum&&fs/sum>.12)out.push({t:fun.map(c=>c.name).join(', ')+': '+Math.round(fs/sum*100)+' % der Ausgaben',d:`Zusammen ${eur(fs)}. Ein Fünftel weniger spart den Betrag rechts.`,s:fs/5});
   const pc=group(previous().rs,i=>i.cat);
-  for(const c of cats){const o=pc.find(x=>x.name===c.name);if(o&&o.sum>0&&c.sum>o.sum*1.3&&c.sum-o.sum>500)out.push({t:'Mehr für '+c.name+' ausgegeben',d:`${eur(c.sum)} statt ${eur(o.sum)} im vorigen Zeitraum.`,s:c.sum-o.sum})}
+  for(const c of cats){if(c.name==='Pfand')continue;const o=pc.find(x=>x.name===c.name);if(o&&o.sum>0&&c.sum>o.sum*1.3&&c.sum-o.sum>500)out.push({t:'Mehr für '+c.name+' ausgegeben',d:`${eur(c.sum)} statt ${eur(o.sum)} im vorigen Zeitraum.`,s:c.sum-o.sum})}
   return out.sort((a,b)=>b.s-a.s).slice(0,5)
 }
 /* ---------- Ansicht ---------- */
@@ -227,7 +227,7 @@ function editor(){
 }
 function check(){
   const d=S.draft,s=total(d),w=[];$('ds2').textContent=eur(s);
-  if(d.printed!=null&&Math.abs(s-d.printed)>1)w.push(`Auf dem Bon stehen ${eur(d.printed)} ohne Pfand, die Positionen ergeben ${eur(s)}. Bitte kurz prüfen.`);
+  if(d.printed!=null&&Math.abs(s-d.printed)>1)w.push(`Auf dem Bon stehen ${eur(d.printed)}, die Positionen ergeben ${eur(s)}. Bitte kurz prüfen.`);
   if(S.receipts.some(r=>r.id!==d.id&&r.date===d.date&&key(r.store)===key(d.store)&&total(r)===s&&s))w.push('Dieser Bon scheint schon gespeichert zu sein.');
   $('warn').innerHTML=w.map(x=>`<p class="note bad" style="margin-bottom:8px">${esc(x)}</p>`).join('')
 }
@@ -254,7 +254,7 @@ async function read(){
     const d=await Bon.read(S.photos.map(p=>p.file),{mem:memory(),stores:stores(),today},m=>{const e=$('pg');if(!e)return;if(m.status==='foto')e.textContent=m.of>1?'Foto '+m.n+' von '+m.of+' wird gelesen.':'Der Bon wird gelesen.';else if(m.status==='recognizing text')e.textContent='Der Bon wird gelesen: '+Math.round(m.progress*100)+' %'});
     if(my.signal.aborted)return;
     if(!d.items.length)return scan('Auf dem Foto waren keine Preise lesbar. Bitte mit mehr Licht, glatt und näher fotografieren.',true);
-    S.draft={store:d.store,date:d.date||today,printed:d.sum==null?null:d.sum-d.pfand,items:d.items};
+    S.draft={store:d.store,date:d.date||today,printed:d.sum,items:d.items};
     editor();const miss=[!d.store&&'Laden',!d.date&&'Datum'].filter(Boolean);toast(miss.length?miss.join(' und ')+' nicht erkannt. Bitte eintragen.':'Bitte Namen und Preise kurz prüfen.')
   }catch(e){
     if(my.signal.aborted)return;console.error(e);

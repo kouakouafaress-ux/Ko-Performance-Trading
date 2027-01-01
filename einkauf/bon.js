@@ -29,7 +29,7 @@ const Bon=(()=>{
   const skip=/ZWISCHENSUMME|STEUER|MWST|NETTO\b.*BRUTTO|\bUID\b|\bTEL\b|KUNDENBELEG|KARTE|GEGEBEN|R[ÜU]CKGELD|WECHSELGELD|PAYBACK|PUNKTE|BONUS|KASSE\b|BEDIEN|FILIALE|STRASSE|HANDEINGABE|POSTEN|UHR\b/;
   const end=/^(?:\W|\b\w{1,2}\s){0,5}(S[UÜ]MME|GESAMT|ZU\s?ZAHLEN|TOTAL|ENDBETRAG|BETRAG|SU[MN][MN]E)/;
   const rab=/RABATT|PREISVORTEIL|COUPON|NACHLASS|ERSPARNIS|AKTION|LIDL PLUS|GUTSCHEIN|REDUZIERT|VORTEIL/;
-  const pf=/PFAND|LEERGUT|MEHRWEG|EINWEG/;
+  const pf=/PFAND|LEERGUT|^(?:\W|\w{1,2}\s)*(?:MEHRWEG|EINWEG)/;
   const QTY=/(\d{1,3}(?:\s?[.,]\s?\d{1,3})?)\s*(KG|STK|ST|STCK|STÜCK)?\.?\s*[x×*X]\s*(\d{1,4}\s?[.,]\s?\d{2})/i;
   /* Überlappung zweier Fotos desselben Bons entfernen */
   function join(pages){
@@ -41,7 +41,7 @@ const Bon=(()=>{
     let store='';const top=U.slice(0,10).join('\n'),all=U.join('\n');
     for(const t of[top,all]){if(store)break;store=(SHOPS.find(([,r])=>r.test(t))||[''])[0]||(t===top&&/NETTO/.test(t)?'Netto':'')||stores.find(s=>s.length>3&&norm(t).includes(norm(s)))||''}
     let date=null;for(const l of L){const m=l.match(/(\d{2})[.,]\s?(\d{2})[.,]\s?(20\d{2}|\d{2})(?!\d)/);if(!m)continue;const y=m[3].length===2?'20'+m[3]:m[3],d=y+'-'+m[2]+'-'+m[1];if(+m[2]>0&&+m[2]<13&&+m[1]>0&&+m[1]<32&&d<=today&&+y>=+today.slice(0,4)-3){date=d;break}}
-    const items=[];let sum=null,pfand=0,wait=null;
+    const items=[];let sum=null,wait=null;
     for(let n=0;n<L.length;n++){
       const l=L[n],u=U[n];
       if(end.test(u)){let m=l.match(PRICE);if(!m&&L[n+1])m=L[n+1].match(/^\D{0,6}\d{1,4}\s?[.,]\s?\d{2}\D*$/)&&L[n+1].match(PRICE);if(m){sum=val(m);break}if(items.length)break;continue}
@@ -54,8 +54,12 @@ const Bon=(()=>{
       }
       if(!m)continue;
       const c=val(m);let name=l.slice(0,m.index);
-      if(pf.test(u)){pfand+=c;continue}
-      if(rab.test(u)||c<0){const p=items.at(-1),d=-Math.abs(c);if(p&&p.price+d>=0)p.price+=d;else if(c)items.push({name:'Rabatt',cat:'Sonstiges',qty:1,unit:'Stück',price:d,fix:true});continue}
+      if(pf.test(u)){
+        /* Pfand als eigene Position; Anzahl aus dem aufgedruckten Einzelpfand, z. B. "PFAND 0,25 EURO 0,50" = 2 Stück */
+        const e=name.match(/(\d)\s?[.,]\s?(\d{2})(?!\d)/),one=e?+e[1]*100+ +e[2]:0,k=one?Math.abs(c)/one:0,ok=Number.isInteger(k)&&k>0&&k<200;
+        if(c)items.push({name:c<0?'Pfandrückgabe':'Pfand',cat:'Pfand',qty:ok?k:1,unit:'Stück',price:c,fix:ok});continue
+      }
+      if(rab.test(u)||c<0){const p=items.findLast(i=>i.cat!=='Pfand'),d=-Math.abs(c);if(p&&p.price+d>=0)p.price+=d;else if(c)items.push({name:'Rabatt',cat:'Sonstiges',qty:1,unit:'Stück',price:d,fix:true});continue}
       let qty=1,unit='Stück',fix=false;
       if(q&&q.index>2){const t=dec(q[1])*dec(q[3])*100;if(Math.abs(t-c)<=2){qty=dec(q[1]);if(/KG/i.test(q[0]))unit='kg';name=l.slice(0,q.index);fix=true}}
       else{const r=name.match(/(\d{1,3}[.,]\d{2})\s*[x×*X]\s*(\d{1,2})\s*$/);if(r&&Math.abs(dec(r[1])*100*+r[2]-c)<=2){qty=+r[2];name=name.slice(0,r.index);fix=true}}
@@ -66,7 +70,7 @@ const Bon=(()=>{
       const raw=norm(name);let hit=null,best=.8;for(const x of mem){const s=x.raw===raw?1:near(x.raw,raw);if(s>best){best=s;hit=x}}
       items.push({name:hit?hit.name:nice(name),cat:hit?hit.cat:cat(name),qty:qty>0?qty:1,unit,price:c,raw,fix})
     }
-    return{store,date,sum,pfand,items:items.map(({fix,...i})=>i)}
+    return{store,date,sum,items:items.map(({fix,...i})=>i)}
   }
   /* Schatten und Grauschleier entfernen: jeder Punkt relativ zur Helligkeit seiner Umgebung */
   async function clean(file,{crop=true,soft=false,width=1400}={}){
@@ -99,7 +103,7 @@ const Bon=(()=>{
     x.putImageData(im,0,0);return c
   }
   /* Punktzahl: stimmt die Summe, ist das Ergebnis sicher richtig gelesen */
-  const gap=d=>d.sum==null?Infinity:Math.abs(d.sum-d.pfand-d.items.reduce((a,i)=>a+i.price,0));
+  const gap=d=>d.sum==null?Infinity:Math.abs(d.sum-d.items.reduce((a,i)=>a+i.price,0));
   const score=d=>(d.items.length&&gap(d)===0?1000:0)+d.items.length*2+(d.sum!=null?10:0)+(d.store?4:0)+(d.conf||0)/5+(d.date?1:0);
   let W=null,onp=()=>{};
   const lib=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{s.remove();no({code:'offline'})};document.head.append(s)});
